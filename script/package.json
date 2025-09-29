@@ -1,0 +1,18 @@
+{
+  "name": "script",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@directus/types": "^13.2.3",
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@directus/sdk": "^20.1.0",
+    "dotenv": "^17.2.2",
+    "sitemap": "^8.0.0"
+  }
+}
