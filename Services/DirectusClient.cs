@@ -145,6 +145,7 @@ public sealed class DirectusClient : IDirectusClient
       $"limit={limit}",
       $"offset={offset}",
       "sort=-date_created",
+      "filter[status][_eq]=published",
       "fields=id,Title,Slug,Description,Category.Category,Image,Tags,date_created"
     };
 
