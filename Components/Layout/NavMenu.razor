@@ -1,0 +1,63 @@
+﻿<MudNavMenu>
+    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">
+        Home
+    </MudNavLink>
+    <MudNavLink Href="/articles" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Article">
+        All Articles
+    </MudNavLink>
+
+    <MudDivider Class="my-2" />
+
+    <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">CONTENT
+        TYPES</MudText>
+    <MudNavLink Href="/guides" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.MenuBook">
+        Guides & Builds
+    </MudNavLink>
+    <MudNavLink Href="/reviews" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.RateReview">
+        Reviews
+    </MudNavLink>
+    <MudNavLink Href="/news" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.NewReleases">
+        News & Updates
+    </MudNavLink>
+
+    <MudDivider Class="my-2" />
+
+    <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">GAMES
+    </MudText>
+
+    <MudNavGroup Title="Battlefield" Icon="@Icons.Material.Filled.Explore" Expanded="false">
+        <MudNavLink Href="/games/battlefield" Icon="@Icons.Material.Filled.Dashboard">Overview</MudNavLink>
+        <MudNavLink Href="/games/battlefield/builds" Icon="@Icons.Material.Filled.Build">Builds</MudNavLink>
+        <MudNavLink Href="/games/battlefield/guides" Icon="@Icons.Material.Filled.Map">Guides</MudNavLink>
+        <MudNavLink Href="/games/battlefield/weapons" Icon="@Icons.Material.Filled.GpsFixed">Weapons</MudNavLink>
+    </MudNavGroup>
+
+    <MudNavGroup Title="Path of Exile" Icon="@Icons.Material.Filled.AutoAwesome" Expanded="false">
+        <MudNavLink Href="/games/path-of-exile" Icon="@Icons.Material.Filled.Dashboard">Overview</MudNavLink>
+        <MudNavLink Href="/games/path-of-exile/builds" Icon="@Icons.Material.Filled.AccountTree">Builds</MudNavLink>
+        <MudNavLink Href="/games/path-of-exile/guides" Icon="@Icons.Material.Filled.Timeline">Guides</MudNavLink>
+        <MudNavLink Href="/games/path-of-exile/items" Icon="@Icons.Material.Filled.Inventory">Items</MudNavLink>
+    </MudNavGroup>
+
+    <MudNavGroup Title="World of Warcraft" Icon="@Icons.Material.Filled.Castle" Expanded="false">
+        <MudNavLink Href="/games/world-of-warcraft" Icon="@Icons.Material.Filled.Dashboard">Overview</MudNavLink>
+        <MudNavLink Href="/games/world-of-warcraft/builds" Icon="@Icons.Material.Filled.Person">Class Builds
+        </MudNavLink>
+        <MudNavLink Href="/games/world-of-warcraft/raids" Icon="@Icons.Material.Filled.Group">Raids</MudNavLink>
+        <MudNavLink Href="/games/world-of-warcraft/dungeons" Icon="@Icons.Material.Filled.Terrain">Dungeons</MudNavLink>
+    </MudNavGroup>
+
+    <MudDivider Class="my-2" />
+
+    <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">COMMUNITY
+    </MudText>
+    <MudNavLink Href="/about" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Info">
+        About
+    </MudNavLink>
+    <MudNavLink Href="/contact" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ContactMail">
+        Contact
+    </MudNavLink>
+    <MudNavLink Href="/discord" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Forum">
+        Discord
+    </MudNavLink>
+</MudNavMenu>

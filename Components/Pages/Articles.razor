@@ -1,0 +1,320 @@
+@page "/articles"
+@using AngleSharp.Common
+@using ExileplanetBlazor
+@using MudBlazor
+@using MudBlazor.Utilities
+@using System.Text
+@using MudBlazor.Extensions
+@using System.Security.Cryptography.X509Certificates
+@using System.Security.Cryptography
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@using Microsoft.Extensions.Caching.Memory
+@using shared
+@using System.Linq
+
+@inject NavigationManager Navigation
+@inject IDirectusClient DirectusClient
+
+
+<PageTitle>ExilePlanet - Browse by Tag</PageTitle>
+
+<MudContainer Elevation="4" MaxWidth="MaxWidth.Large" Class="mt-4 pb-5" Style="min-height: 100%">
+  <MudText Class="pt-5" Typo="Typo.h2" GutterBottom="true">Browse Articles by Tag</MudText>
+  <MudText Typo="Typo.body1" Class="mb-5">Select a tag to view all related articles, guides, and news.</MudText>
+
+  @if (!string.IsNullOrEmpty(errorMessage))
+  {
+    <MudAlert Severity="Severity.Error" Class="mb-4" ShowCloseIcon="true" CloseIconClicked="@(() => errorMessage = null)">
+      @errorMessage
+    </MudAlert>
+  }
+
+  @if (uniqueTags?.Any() == true && menuHidden == true)
+  {
+
+    if (menuHidden == true)
+    {
+
+      <MudPaper Class="pa-4 mb-4" Elevation="2">
+
+        <MudItem Class="d-flex justify-end object-right-top" Style="height: 0; overflow: visible;">
+          <MudButton OnClick="@hideMenu" Color="Color.Primary" EndIcon="@Icons.Material.Filled.VisibilityOff" Class="pa-4"
+            Size="Size.Large">Hide toolbar
+          </MudButton>
+        </MudItem>
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Active filters (@selectedTags.Count)</MudText>
+
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1" Class="mb-4">
+          @foreach (var tag in selectedTags.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))
+          {
+            var tagIndex = uniqueTags.IndexOf(tag);
+            var color = tagIndex >= 0 ? colors[tagIndex % colors.Length] : Color.Primary;
+            <MudChip T="string" Color="@color" Variant="Variant.Filled" OnClick="@(() => ToggleTagSelection(tag))"
+              Disabled="@isLoading" Icon="@Icons.Material.Filled.Close" Size="Size.Medium">
+              @tag
+            </MudChip>
+          }
+          <MudButton StartIcon="@Icons.Material.Filled.Clear" Variant="Variant.Text" Color="Color.Secondary"
+            Size="Size.Small" OnClick="@ClearAllTags" Disabled="@isLoading">
+            Clear All
+          </MudButton>
+        </MudStack>
+        <MudDivider Class="my-3" />
+
+
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Available tags</MudText>
+        <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="1">
+
+          @for (int i = 0; i < uniqueTags.Count; i++)
+          {
+            var tag = uniqueTags[i];
+            var isSelected = selectedTags.Contains(tag);
+            if (isSelected) { continue; }
+
+            var color = colors[i % colors.Length];
+            <MudChip T="string" Color="@color" Variant="Variant.Outlined" OnClick="@(() => ToggleTagSelection(tag))"
+              Disabled="@isLoading" Size="Size.Medium">
+              @tag
+            </MudChip>
+          }
+          @if (!selectedTags.Any())
+          {
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="ms-5 pt-2">
+              Click any tag to filter posts
+            </MudText>
+          }
+        </MudStack>
+      </MudPaper>
+    }
+  }
+  else if (menuHidden == false)
+  {
+
+    <MudItem Class="pa-4 mb-4 d-flex justify-end object-right-top" Style="height: 0; overflow: visible;">
+      <MudButton OnClick="@showMenu" Color="Color.Primary" EndIcon="@Icons.Material.Filled.Visibility" Class="pa-4"
+        Size="Size.Large">Show toolbar
+      </MudButton>
+    </MudItem>
+  }
+
+  else
+  {
+    <MudPaper Class="pa-4" Elevation="2">
+      <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="150px" />
+    </MudPaper>
+  }
+
+</MudContainer>
+<PostGrid Posts="posts" LoadingCardCount="6" />
+<div class="d-flex flex-column align-center mt-4">
+  <MudPagination Selected="@currentPage" SelectedChanged="@OnPageChanged" Disabled="@isLoading" Size="Size.Large"
+    ShowFirstButton="true" ShowLastButton="true" Count="@totalPages" Class="mt-2" />
+</div>
+
+@code {
+  [Parameter]
+  [SupplyParameterFromQuery]
+  public string? s { get; set; }
+
+  public Boolean menuHidden { get; set; } = false;
+
+  private void hideMenu()
+  {
+    menuHidden = false;
+    StateHasChanged();
+  }
+
+  private void showMenu()
+  {
+    menuHidden = true;
+    StateHasChanged();
+  }
+
+  [Parameter]
+  [SupplyParameterFromQuery(Name = "page")]
+  public int? PageQuery { get; set; }
+
+
+  [Parameter]
+  [SupplyParameterFromQuery(Name = "tags")]
+  public string? TagsQuery { get; set; } // For ?tags=..
+
+  public MudBlazor.Color[] colors = new[] { Color.Primary, Color.Secondary, Color.Info, Color.Success, Color.Warning,
+Color.Error,
+Color.Dark
+};
+
+  private List<string> uniqueTags = new List<string>();
+  private string? errorMessage = null;
+
+  private const int PageSize = 10;
+  private int currentPage = 1;
+  private int totalPages = 1;
+  private int totalPosts = 0;
+
+
+  private HashSet<string> selectedTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+  private HashSet<string> appliedTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+
+  public List<(DirectusCardPost Post, string HtmlArticle, string Image, DateTime? Published, string[] Tags)> Rendered
+  {
+    get;
+    private set;
+  } =
+  new();
+
+  private IReadOnlyList<DirectusCardPost>? posts;
+
+
+  private void OnPageChanged(int newPage)
+  {
+    if (isLoading) return;
+    var clampedPage = Math.Max(1, Math.Min(newPage, totalPages));
+    if (clampedPage == currentPage) return;
+
+    currentPage = clampedPage;
+    UpdateUrlWithFilters();
+  }
+
+
+  protected override async Task OnInitializedAsync()
+  {
+    try
+    {
+      var allTags = await DirectusClient.GetAllTags(default);
+      uniqueTags = allTags
+      .Where(tag => !string.IsNullOrWhiteSpace(tag))
+      .Distinct(StringComparer.OrdinalIgnoreCase)
+      .ToList();
+    }
+    catch (Exception ex)
+    {
+      errorMessage = $"Failed to load tags: {ex.Message}";
+      Console.WriteLine($"Error loading tags: {ex.Message}");
+      uniqueTags = new List<string>(); // Ensure uniqueTags is not null
+      posts = new List<DirectusCardPost>(); // Ensure posts is not null
+    }
+  }
+  protected override async Task OnParametersSetAsync()
+  {
+    var previousPage = currentPage;
+
+    selectedTags.Clear();
+
+    if (!string.IsNullOrWhiteSpace(TagsQuery))
+    {
+      var tagsFromQuery = TagsQuery.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+      foreach (var tag in tagsFromQuery)
+      {
+        selectedTags.Add(tag);
+      }
+    }
+
+    var newPage = PageQuery.HasValue && PageQuery.Value > 0 ? PageQuery.Value : 1;
+    currentPage = newPage;
+
+    bool tagsChanged = !selectedTags.SetEquals(appliedTags);
+    bool pageChanged = currentPage != previousPage;
+    bool shouldRefreshTotal = tagsChanged || posts is null;
+
+    if (tagsChanged || pageChanged || posts is null)
+    {
+      await LoadFilteredPosts(shouldRefreshTotal);
+    }
+  }
+  // --- UI Interaction Methods ---
+  private bool isLoading = false;
+
+  private void ToggleTagSelection(string tag)
+  {
+    if (isLoading) return; // Prevent multiple rapid clicks
+
+    if (selectedTags.Contains(tag))
+    {
+      selectedTags.Remove(tag);
+    }
+    else
+    {
+      selectedTags.Add(tag);
+    }
+
+    currentPage = 1;
+    UpdateUrlWithFilters();
+  }
+
+  private void UpdateUrlWithFilters()
+  {
+    var tagsString = selectedTags.Any()
+    ? string.Join(",", selectedTags.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))
+    : null;
+
+    var queryParams = new Dictionary<string, object?>
+    {
+      ["page"] = currentPage > 1 ? currentPage : null,
+      ["s"] = string.IsNullOrWhiteSpace(s) ? null : s,
+      ["tags"] = tagsString
+    };
+
+    var uri = Navigation.GetUriWithQueryParameters(queryParams);
+    Navigation.NavigateTo(uri, replace: true);
+  }
+
+  private async Task LoadFilteredPosts(bool refreshTotal = false)
+  {
+    try
+    {
+      isLoading = true;
+      errorMessage = null;
+      StateHasChanged();
+
+      var tagsString = selectedTags.Any()
+      ? string.Join(",", selectedTags.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))
+      : null;
+
+      var shouldUpdateUrl = false;
+
+      if (refreshTotal)
+      {
+        totalPosts = await DirectusClient.GetPostsCountAsync(tagsString, default);
+        totalPages = Math.Max(1, (int)Math.Ceiling(totalPosts / (double)PageSize));
+
+        if (currentPage > totalPages)
+        {
+          currentPage = totalPages;
+          shouldUpdateUrl = true;
+        }
+      }
+
+      posts = await DirectusClient.GetLatestPostsAsync(PageSize, false, default, currentPage, tagsString);
+
+      appliedTags = new HashSet<string>(selectedTags, StringComparer.OrdinalIgnoreCase);
+
+      if (shouldUpdateUrl)
+      {
+        UpdateUrlWithFilters();
+      }
+
+    }
+    catch (Exception ex)
+    {
+      errorMessage = $"Failed to load posts: {ex.Message}";
+      Console.WriteLine($"Error loading filtered posts: {ex.Message}");
+      posts = new List<DirectusCardPost>();
+    }
+    finally
+    {
+      isLoading = false;
+      StateHasChanged();
+    }
+  }
+
+  private void ClearAllTags()
+  {
+    if (isLoading) return;
+
+    selectedTags.Clear();
+    currentPage = 1;
+    UpdateUrlWithFilters();
+  }
+}

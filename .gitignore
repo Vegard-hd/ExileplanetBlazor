@@ -1,0 +1,39 @@
+# Build output
+bin/
+obj/
+
+# User-specific
+*.user
+*.rsuser
+*.suo
+*.userprefs
+
+# IDE files
+.vs/
+.idea/
+.vscode/
+
+# Logs and backups
+*.log
+*.tlog
+*.pidb
+*.svclog
+*.orig
+*.bak
+*.tmp
+
+# Static web assets
+**/wwwroot/lib/
+**/wwwroot/dist/
+
+# ASP.NET artifacts
+App_Data/
+node_modules/
+
+# Publish profiles
+*.pubxml
+*.pubxml.user
+
+# Environment
+.env
+*.pfx

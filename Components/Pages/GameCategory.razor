@@ -1,0 +1,203 @@
+@page "/games/{GameSlug}"
+@inject IDirectusClient DirectusClient
+
+<PageTitle>@GameTitle - ExilePlanet</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
+  @* Game Header *@
+  <MudPaper Elevation="0" Class="pa-6 mb-4"
+    Style="background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); color: white;">
+    <MudGrid>
+      <MudItem xs="12" md="8">
+        <MudText Typo="Typo.h3" Class="mb-2">@GameTitle</MudText>
+        <MudText Typo="Typo.subtitle1">Latest guides, builds, and news</MudText>
+      </MudItem>
+      <MudItem xs="12" md="4" Class="text-center">
+        <MudIcon Icon="@GameIcon" Size="Size.Large" Style="font-size: 4rem;" />
+      </MudItem>
+    </MudGrid>
+  </MudPaper>
+
+  @* Tag Filter Bar *@
+  <MudPaper Elevation="1" Class="pa-4 mb-4">
+    <MudGrid>
+      <MudItem xs="12" md="3">
+        <MudText Typo="Typo.h6">Filter by Tag:</MudText>
+      </MudItem>
+      <MudItem xs="12" md="9">
+        <MudGrid>
+          @foreach (var tag in availableTags)
+          {
+            <MudItem xs="6" sm="4" md="2">
+              <MudButton Variant="@(selectedTags.Contains(tag) ? Variant.Filled : Variant.Outlined)" Color="Color.Primary"
+                Size="Size.Small" OnClick="@(() => ToggleTag(tag))" StartIcon="@GetTagIcon(tag)" FullWidth="true">
+                @tag
+              </MudButton>
+            </MudItem>
+          }
+        </MudGrid>
+      </MudItem>
+    </MudGrid>
+  </MudPaper>
+
+  @* Content Grid *@
+  <MudGrid>
+    @if (filteredPosts != null)
+    {
+      @foreach (var post in filteredPosts)
+      {
+        <MudItem xs="12" sm="6" md="4">
+          <MudCard Elevation="2" Class="mb-4">
+            <MudCardMedia Image="@($"https://cms.exileplanet.com/assets/{post.Image}?key=avifthumb")" Height="200" />
+            <MudCardContent>
+              <MudText Typo="Typo.h6">@post.Title</MudText>
+              <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
+                @post.Category
+              </MudText>
+              @* Display tags *@
+              <MudStack Row="true" Class="mb-2">
+                @if (post.Tags != null)
+                {
+                  @foreach (var tag in post.Tags.Take(3))
+                  {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text">@tag</MudChip>
+                  }
+                }
+              </MudStack>
+              <MudText Typo="Typo.body2">@post.Description</MudText>
+            </MudCardContent>
+            <MudCardActions>
+              <MudButton Variant="Variant.Text" Color="Color.Primary" Href="@($"/articles/{post.Slug}")">
+                Read More
+              </MudButton>
+              <MudSpacer />
+              <MudIconButton Icon="Icons.Material.Filled.Share" Color="Color.Default" />
+            </MudCardActions>
+          </MudCard>
+        </MudItem>
+      }
+    }
+    else
+    {
+      @* Loading skeletons *@
+      @for (int i = 1; i <= 6; i++)
+      {
+        <MudItem xs="12" sm="6" md="4">
+          <MudCard Elevation="2" Class="mb-4">
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="200px" />
+            <MudCardContent>
+              <MudSkeleton SkeletonType="SkeletonType.Text" />
+              <MudSkeleton SkeletonType="SkeletonType.Text" Width="60%" />
+            </MudCardContent>
+          </MudCard>
+        </MudItem>
+      }
+    }
+  </MudGrid>
+</MudContainer>
+
+@code {
+  [Parameter] public string GameSlug { get; set; } = string.Empty;
+
+  private string GameTitle = "";
+  private string GameIcon = "";
+  private IReadOnlyList<DirectusCardPost>? allPosts;
+  private IReadOnlyList<DirectusCardPost>? filteredPosts;
+  private List<string> availableTags = new();
+  private HashSet<string> selectedTags = new();
+
+  protected override async Task OnInitializedAsync()
+  {
+    // Set game-specific data based on slug
+    SetGameData();
+
+    try
+    {
+      // Load all posts and filter by game category
+      allPosts = await DirectusClient.GetLatestPostsAsync(50, false, default, 1);
+
+      // Filter posts for this specific game
+      if (allPosts != null)
+      {
+        var gamePosts = allPosts.Where(p =>
+        p.Category?.ToLower().Contains(GameSlug.Replace("-", " ")) == true ||
+        p.Tags?.Any(t => t.ToLower().Contains(GameSlug.Replace("-", " "))) == true
+        ).ToList();
+
+        allPosts = gamePosts;
+        filteredPosts = allPosts;
+
+        // Extract unique tags from posts
+        var uniqueTags = allPosts
+        .Where(p => p.Tags != null)
+        .SelectMany(p => p.Tags!)
+        .Distinct()
+        .OrderBy(t => t)
+        .ToList();
+
+        availableTags = uniqueTags;
+      }
+    }
+    catch (Exception ex)
+    {
+      Console.WriteLine($"Error loading posts: {ex.Message}");
+    }
+  }
+
+  protected override void OnParametersSet()
+  {
+    FilterPosts();
+  }
+
+  private void SetGameData()
+  {
+    (GameTitle, GameIcon) = GameSlug switch
+    {
+      "battlefield" => ("Battlefield", Icons.Material.Filled.Explore),
+      "path-of-exile" => ("Path of Exile", Icons.Material.Filled.AutoAwesome),
+      "world-of-warcraft" => ("World of Warcraft", Icons.Material.Filled.Castle),
+      _ => ("Gaming", Icons.Material.Filled.SportsEsports)
+    };
+  }
+
+  private void ToggleTag(string tag)
+  {
+    if (selectedTags.Contains(tag))
+    {
+      selectedTags.Remove(tag);
+    }
+    else
+    {
+      selectedTags.Add(tag);
+    }
+    FilterPosts();
+  }
+
+  private void FilterPosts()
+  {
+    if (allPosts == null) return;
+
+    if (!selectedTags.Any())
+    {
+      filteredPosts = allPosts;
+      return;
+    }
+
+    filteredPosts = allPosts
+    .Where(post => post.Tags != null &&
+    post.Tags.Any(tag => selectedTags.Contains(tag)))
+    .ToList();
+  }
+
+  private string GetTagIcon(string tag) => tag.ToLower() switch
+  {
+    var t when t.Contains("build") => Icons.Material.Filled.Build,
+    var t when t.Contains("weapon") => Icons.Material.Filled.GpsFixed,
+    var t when t.Contains("guide") => Icons.Material.Filled.Map,
+    var t when t.Contains("pvp") => Icons.Material.Filled.SportsKabaddi,
+    var t when t.Contains("pve") => Icons.Material.Filled.SmartToy,
+    var t when t.Contains("raid") => Icons.Material.Filled.Group,
+    var t when t.Contains("dungeon") => Icons.Material.Filled.Terrain,
+    _ => Icons.Material.Filled.Tag
+  };
+}

@@ -1,0 +1,188 @@
+@page "/details/{ArticleSlug}"
+@using AngleSharp.Common
+@using MudBlazor.Extensions
+@using System.Security.Cryptography.X509Certificates
+@using System.Security.Cryptography
+
+
+@inject IDirectusClient DirectusClient
+@inject MarkdownService MarkdownService
+
+<PageTitle>ExilePlanet - Gaming News, Reviews & Guides</PageTitle>
+@if (posts != null)
+{
+
+  @foreach (var item in Rendered)
+  {
+
+    <div class="d-flex justify-center rounded">
+      <MudImage Src="@($"https://cms.exileplanet.com/assets/{item.Image}?key=avifthumb")"
+        FallbackSrc="@($"https://cms.exileplanet.com/assets/{item.Image}?key=webpthumb")"
+        Alt="@($"{item.Image} article image")" Style="width: 100dvw" Class="rounded-lg mb-10">
+      </MudImage>
+    </div>
+
+
+
+
+
+    <MudContainer MaxWidth="MaxWidth.Large" Fixed="true">
+
+      <MudText Typo="Typo.h2" GutterBottom="true">@item.Post.Title</MudText>
+
+      <MudPaper Elevation="0" Outlined="true" Class="px-3 py-2 mb-6 rounded">
+        <MudStack Direction="Row" Spacing="2" Wrap="Wrap.Wrap">
+
+          <MudItem Class="d-flex align-center gap-4">
+            <MudStack Direction="Row" AlignItems="AlignItems.Center" Spacing="1">
+              <MudIcon Icon="@Icons.Material.Filled.Person" Color="Color.Primary" Size="Size.Medium" />
+              <MudText Typo="Typo.body2" Class="text-muted">By vegard</MudText>
+            </MudStack>
+            <MudStack Direction="Row" AlignItems="AlignItems.Center" Spacing="1">
+              <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Color="Color.Primary" Size="Size.Medium" />
+              <MudText Typo="Typo.body2" Class="text-muted">@item.Published?.ToIsoDateString()</MudText>
+            </MudStack>
+            <MudStack Direction="Row" AlignItems="AlignItems.Center" Spacing="1">
+              <MudIcon Icon="@Icons.Material.Filled.Category" Color="Color.Primary" Size="Size.Medium" />
+              <MudText Typo="Typo.body2" Class="text-muted">@item.Post.Category</MudText>
+            </MudStack>
+          </MudItem>
+
+
+
+          <MudDivider Vertical="false" Class="mx-2" />
+          <MudItem Class="d-inline-flex">
+            <MudIcon Class="me-5" Icon="@Icons.Material.Filled.Label" Color="Color.Primary" Size="Size.Large" />
+            <MudChipSet T="string" Dense="true" ReadOnly="true">
+
+              @* Add more tags here if available *@
+              @foreach (var tag in @item.Tags)
+              {
+
+
+                string[] arr = tag.Trim().Replace("\"", "").Replace("[", "").Replace("]", "").Split(",");
+                @for (int i = 0; i < arr.Length; i++)
+                {
+                  var thisTag = arr[i];
+                  var colors = new[] { Color.Primary, Color.Secondary, Color.Info, Color.Success, Color.Warning, Color.Error,
+                    Color.Dark };
+                  var color = colors[i];
+                  <MudChip T="string" Href="@($"/articles?s={thisTag}")" Color="@color" Target="_self"
+                    Variant="Variant.Outlined">
+                    @thisTag
+                  </MudChip>
+                }
+
+
+
+              }
+            </MudChipSet>
+          </MudItem>
+        </MudStack>
+      </MudPaper>
+
+      <section class="article-content">
+
+
+        @((MarkupString)item.HtmlArticle)
+      </section>
+
+
+    </MudContainer>
+  }
+}
+else
+{
+
+
+
+  @* Loading state *@
+  <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="400px" Class="rounded-lg mb-10" />
+
+  <MudContainer MaxWidth="MaxWidth.Large" Fixed="true">
+    <MudSkeleton SkeletonType="SkeletonType.Text" Height="48px" Class="mb-4" />
+
+    <MudPaper Elevation="0" Outlined="true" Class="px-3 py-2 mb-6 rounded">
+      <MudStack Direction="Row" Spacing="2" Wrap="Wrap.Wrap">
+        <MudItem Class="d-flex align-center gap-4">
+          <MudStack Direction="Row" AlignItems="AlignItems.Center" Spacing="1">
+            <MudSkeleton SkeletonType="SkeletonType.Circle" Width="24px" Height="24px" />
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="80px" />
+          </MudStack>
+          <MudStack Direction="Row" AlignItems="AlignItems.Center" Spacing="1">
+            <MudSkeleton SkeletonType="SkeletonType.Circle" Width="24px" Height="24px" />
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="100px" />
+          </MudStack>
+        </MudItem>
+        <MudSkeleton SkeletonType="SkeletonType.Text" Width="120px" Height="32px" />
+        <MudItem Class="d-inline-flex">
+          <MudSkeleton SkeletonType="SkeletonType.Circle" Width="40px" Height="40px" Class="me-5" />
+          @for (int i = 0; i < 3; i++)
+          {
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Width="80px" Height="32px" Class="me-2 rounded" />
+          }
+        </MudItem>
+      </MudStack>
+    </MudPaper>
+
+    @* Article content skeleton *@
+    @for (int i = 0; i < 8; i++)
+    {
+      <MudSkeleton SkeletonType="SkeletonType.Text" Class="mb-2" />
+    }
+    <MudSkeleton SkeletonType="SkeletonType.Text" Width="60%" Class="mb-4" />
+
+    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="200px" Class="mb-4 rounded" />
+
+    @for (int i = 0; i < 6; i++)
+    {
+      <MudSkeleton SkeletonType="SkeletonType.Text" Class="mb-2" />
+    }
+    <MudSkeleton SkeletonType="SkeletonType.Text" Width="40%" />
+  </MudContainer>
+}
+
+
+@code {
+  [Parameter]
+  public string ArticleSlug { get; set; } = "";
+  private IReadOnlyList<DirectusPost>? posts;
+
+  Dictionary<int, string> ChipColors = new Dictionary<int, string>()
+{
+
+{1, "Primary"},
+{2, "Secondary"},
+{3, "Info"},
+{4, "Success"},
+{5, "Warning"},
+{6, "Error"},
+{7, "Dark"},
+};
+
+
+
+  public List<(DirectusPost Post, string HtmlArticle, string Image, DateTime? Published, string[] Tags)> Rendered
+  {
+    get;
+    private set;
+  } =
+  new();
+
+  protected override async Task OnInitializedAsync()
+  {
+    try
+    {
+      posts = await DirectusClient.GetDetailsOneArticle(ArticleSlug, default);
+      Console.WriteLine(posts);
+      Rendered = posts
+      .Select(p => (p, HtmlArticle: MarkdownService.ToHtml(p.Article), p.Image, p.PublishedAt, p.Tags)).ToList();
+
+    }
+    catch (Exception ex)
+    {
+      // Handle error - you might want to show an error message to the user
+      Console.WriteLine($"Error loading posts: {ex.Message}");
+    }
+  }
+}

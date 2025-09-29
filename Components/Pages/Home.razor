@@ -1,0 +1,105 @@
+﻿@page "/"
+@using Microsoft.AspNetCore.Mvc.TagHelpers
+@using Microsoft.Extensions.Caching.Memory
+@inject IDirectusClient DirectusClient
+@using shared
+<PageTitle>ExilePlanet - Gaming News, Reviews & Guides</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
+  @* Hero Section *@
+  <MudPaper Elevation="0" Class="pa-8 mb-6"
+    Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+    <MudGrid Justify="Justify.Center">
+      <MudItem xs="12" md="8">
+        <MudText Typo="Typo.h2" Class="mb-2">Welcome to ExilePlanet</MudText>
+        <MudText Typo="Typo.h6" Class="mb-4">Your ultimate destination for gaming news, reviews, and guides</MudText>
+        <MudNavLink Href="/Articles">
+          <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large">
+            Explore Articles
+          </MudButton>
+        </MudNavLink>
+      </MudItem>
+      <MudItem xs="12" md="4" Class="text-center">
+        <MudIcon Icon="Icons.Material.Filled.SportsEsports" Size="Size.Large" Style="font-size: 8rem;" />
+      </MudItem>
+    </MudGrid>
+  </MudPaper>
+
+  <MudText Typo="Typo.h4" Class="mb-4">Featured Articles</MudText>
+
+
+
+  <PostGrid Posts="posts" LoadingCardCount="6" />
+
+  @* Categories Section *@
+  <MudDivider Class="my-6" />
+  <MudText Typo="Typo.h4" Class="mb-4">Browse by Category</MudText>
+  <MudGrid>
+    <MudItem xs="6" md="2">
+      <MudPaper Elevation="1" Class="pa-4 text-center mud-theme-primary" Style="cursor: pointer;">
+        <MudIcon Icon="Icons.Material.Filled.FlashOn" Size="Size.Large" Class="mb-2" />
+        <MudText Typo="Typo.subtitle1">Action</MudText>
+      </MudPaper>
+    </MudItem>
+    <MudItem xs="6" md="2">
+      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
+        <MudIcon Icon="Icons.Material.Filled.AutoAwesome" Size="Size.Large" Class="mb-2" />
+        <MudText Typo="Typo.subtitle1">RPG</MudText>
+      </MudPaper>
+    </MudItem>
+    <MudItem xs="6" md="2">
+      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
+        <MudIcon Icon="Icons.Material.Filled.Psychology" Size="Size.Large" Class="mb-2" />
+        <MudText Typo="Typo.subtitle1">Strategy</MudText>
+      </MudPaper>
+    </MudItem>
+    <MudItem xs="6" md="2">
+      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
+        <MudIcon Icon="Icons.Material.Filled.Lightbulb" Size="Size.Large" Class="mb-2" />
+        <MudText Typo="Typo.subtitle1">Indie</MudText>
+      </MudPaper>
+    </MudItem>
+    <MudItem xs="6" md="2">
+      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
+        <MudIcon Icon="Icons.Material.Filled.Group" Size="Size.Large" Class="mb-2" />
+        <MudText Typo="Typo.subtitle1">Multiplayer</MudText>
+      </MudPaper>
+    </MudItem>
+    <MudItem xs="6" md="2">
+      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
+        <MudIcon Icon="Icons.Material.Filled.RateReview" Size="Size.Large" Class="mb-2" />
+        <MudText Typo="Typo.subtitle1">Reviews</MudText>
+      </MudPaper>
+    </MudItem>
+  </MudGrid>
+</MudContainer>
+
+
+
+
+
+
+@code {
+
+  ObjectFit ImageFit = ObjectFit.Cover;
+
+  void SetImageFit(ObjectFit value)
+  {
+    ImageFit = value;
+  }
+  private IReadOnlyList<DirectusCardPost>? posts;
+
+  protected override async Task OnInitializedAsync()
+  {
+    try
+    {
+      posts = await DirectusClient.GetLatestPostsAsync(10, false, default);
+      Console.WriteLine(posts);
+    }
+    catch (Exception ex)
+    {
+      // Handle error - you might want to show an error message to the user
+      Console.WriteLine($"Error loading posts: {ex.Message}");
+    }
+  }
+}

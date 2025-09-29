@@ -1,0 +1,61 @@
+@using Microsoft.Extensions.Caching.Memory
+@namespace shared
+<MudGrid>
+  @if (Posts != null)
+  {
+    @foreach (var post in Posts)
+    {
+      <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="2" Class="mb-4 h-100 d-flex flex-column">
+          <MudImage ObjectFit="ObjectFit.Cover" Src="@($"https://cms.exileplanet.com/assets/{post.Image}?key=avifthumb")"
+            FallbackSrc="@($"https://cms.exileplanet.com/assets/{post.Image}?key=webpthumb")"
+            Alt="@($"{post.Title} article image")" Class="rounded-t" />
+
+          <MudCardContent>
+            <MudText Typo="Typo.h6">@post.Title</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
+              @post.Category
+            </MudText>
+            <MudText Typo="Typo.body2"
+              Style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+              @post.Description
+            </MudText>
+          </MudCardContent>
+
+          <MudSpacer />
+
+          <MudCardActions>
+            <MudNavLink Href="@($"/details/{post.Slug}")">
+              <MudButton Variant="Variant.Text" Color="Color.Primary">Read More</MudButton>
+            </MudNavLink>
+            <MudSpacer />
+            <MudIconButton Icon="@Icons.Material.Filled.Share" Color="Color.Default" />
+            <MudIconButton Icon="@Icons.Material.Filled.Favorite" Color="Color.Default" />
+          </MudCardActions>
+        </MudCard>
+      </MudItem>
+    }
+  }
+  else
+  {
+    @* Loading state *@
+    @for (int i = 1; i <= LoadingCardCount; i++)
+    {
+      <MudItem xs="12" sm="6" md="4">
+        <MudCard Elevation="2" Class="mb-4">
+          <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="200px" />
+          <MudCardContent>
+            <MudSkeleton SkeletonType="SkeletonType.Text" />
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="60%" />
+            <MudSkeleton SkeletonType="SkeletonType.Text" Width="80%" />
+          </MudCardContent>
+        </MudCard>
+      </MudItem>
+    }
+  }
+</MudGrid>
+
+@code {
+  [Parameter] public IReadOnlyList<DirectusCardPost>? Posts { get; set; }
+  [Parameter] public int LoadingCardCount { get; set; } = 6;
+}
