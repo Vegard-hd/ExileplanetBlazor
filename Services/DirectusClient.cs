@@ -167,6 +167,10 @@ public sealed class DirectusClient : IDirectusClient
 
     if (root?.Data != null)
     {
+
+      var uniqueTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+
       foreach (var el in root.Data)
       {
         string Id = el.GetProperty("id").ToString();
@@ -184,14 +188,18 @@ public sealed class DirectusClient : IDirectusClient
         string Image = el.TryGetProperty("Image", out var im) ? im.GetString() ?? "" : "";
 
 
-        // Parse Tags as a string array when present
-        string[] Tags = ["News"];
+        var prop = el.GetProperty("Tags").EnumerateArray();
+
+        foreach (var tag in prop)
+        {
+          uniqueTags.Add(tag.ToString());
+        }
 
         DateTime? PublishedAt = el.TryGetProperty("date_created", out var p) && p.ValueKind == JsonValueKind.String
             && DateTime.TryParse(p.GetString(), out var dt) ? dt : null;
 
 
-        list.Add(new DirectusCardPost(Id, Title, Slug, Description, Category, Image, Tags, PublishedAt));
+        list.Add(new DirectusCardPost(Id, Title, Slug, Description, Category, Image, [.. uniqueTags], PublishedAt));
       }
     }
 
@@ -249,8 +257,6 @@ public sealed class DirectusClient : IDirectusClient
 
     string url = $"{_opt.BaseUrl}/items/{_opt.PostsCollection}?filter[Slug][_eq]={slug}&fields=id,Tags,Title,Article,Image,Category.Category,SEO,Description,Slug,date_created&limit=1";
 
-
-    System.Console.WriteLine(url);
     using var resp = await _http.GetAsync(url, ct);
 
     resp.EnsureSuccessStatusCode();
@@ -258,7 +264,6 @@ public sealed class DirectusClient : IDirectusClient
     using var stream = await resp.Content.ReadAsStreamAsync(ct);
 
     var root = await JsonSerializer.DeserializeAsync<DirectusListResponse<JsonElement>>(stream, JsonOpts, ct);
-
 
 
     var list = new List<DirectusPost>();
@@ -271,11 +276,7 @@ public sealed class DirectusClient : IDirectusClient
       foreach (var el in root.Data)
       {
 
-
         string Id = el.GetProperty("id").ToString();
-
-        var tagsArr = el.GetProperty("Tags").EnumerateArray();
-
 
         var prop = el.GetProperty("Tags").EnumerateArray();
 
@@ -284,8 +285,6 @@ public sealed class DirectusClient : IDirectusClient
           uniqueTags.Add(tag.ToString());
         }
 
-
-
         string Title = el.TryGetProperty("Title", out var t) ? t.GetString() ?? "" : "";
 
         string Slug = el.TryGetProperty("Slug", out var s) ? s.GetString() ?? "" : "";
@@ -293,8 +292,6 @@ public sealed class DirectusClient : IDirectusClient
         string Description = el.TryGetProperty("Description", out var su) ? su.GetString() ?? "" : "";
 
         string Article = el.TryGetProperty("Article", out var ar) ? ar.GetString() ?? "" : "";
-
-        // var Category = el.TryGetProperty("Category.Category", out var ca) ? ca.GetString() ?? "" : "";
 
         string Category = "";
         try
@@ -330,51 +327,12 @@ public sealed class DirectusClient : IDirectusClient
 
   }
 
-  private async Task<string> GetOneTagById(int id, CancellationToken ct = default)
-  {
 
-    string cacheKey = $"directus_Tags_By_Id_{id}";
-
-    if (_cache.TryGetValue(cacheKey, out string? cachedTag) && cachedTag is not null)
-    {
-      return cachedTag;
-    }
-    else
-    {
-
-
-      string url = $"{_opt.BaseUrl}/items/Tags?fields=Tag&filter[id][_eq]={id}&limit=1";
-
-      // string url = $"{_opt.BaseUrl}/items/Tags?fields=post.title,id,post.id";
-      var result = await url.WithOAuthBearerToken(_opt.StaticToken)
-          .GetStringAsync(default, ct);
-
-      // Console.WriteLine(result);
-
-      using var resp = await _http.GetAsync(url, ct);
-      resp.EnsureSuccessStatusCode();
-
-      using var stream = await resp.Content.ReadAsStreamAsync(ct);
-      var root = await JsonSerializer.DeserializeAsync<DirectusListResponse<JsonElement>>(stream, JsonOpts, ct);
-
-      string tag = "default";
-
-      if (root?.Data != null)
-      {
-        foreach (var el in root.Data)
-        {
-          tag = el.GetProperty("Tag").ToString();
-        }
-        Console.WriteLine(tag);
-        _cache.Set(cacheKey, tag, TimeSpan.FromMinutes(120));
-        return tag;
-      }
-      else { return tag; }
-    }
-
-
-  }
-
+  // public async Task<string[]> GetAllWithCategory(CancellationToken ct = default, string category)
+  // {
+  //   // TODO: fetch backend [filter][category]=category || [filter][category.category]=category
+  //   // render this category does not exist or has no posts if returns 0 items.
+  // }
   public async Task<string[]> GetAllTags(CancellationToken ct = default)
   {
     const string cacheKey = "directus_all_tags";
@@ -385,11 +343,8 @@ public sealed class DirectusClient : IDirectusClient
 
     // Request only the 'Tags' field from all items to minimize data transfer.
     string url = $"{_opt.BaseUrl}/items/Posts?fields=Tags";
-    Console.WriteLine(url);
     using var resp = await _http.GetAsync(url, ct);
     resp.EnsureSuccessStatusCode();
-
-    // Console.WriteLine(resp);
 
     using var stream = await resp.Content.ReadAsStreamAsync(ct);
     var root = await JsonSerializer.DeserializeAsync<DirectusListResponse<JsonElement>>(stream, JsonOpts, ct);
