@@ -35,7 +35,6 @@ builder.Services.AddSingleton<MarkdownService>();
 
 
 
-
 // Add services to the container.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
@@ -54,6 +53,14 @@ app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
-app.MapStaticAssets(); app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.MapGet("/sitemap.xml", async context =>
+{
+    var file = Path.Combine(app.Environment.WebRootPath, "sitemap.xml");
+    await context.Response.SendFileAsync(file);
+});
+
+app.MapStaticAssets();
+
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();
