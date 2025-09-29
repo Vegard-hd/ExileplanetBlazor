@@ -53,11 +53,11 @@ app.UseHttpsRedirection();
 
 app.UseAntiforgery();
 
-app.MapGet("/sitemap.xml", async context =>
-{
-    var file = Path.Combine(app.Environment.WebRootPath, "sitemap.xml");
-    await context.Response.SendFileAsync(file);
-});
+// app.MapGet("/sitemap.xml", async context =>
+// {
+//     var file = Path.Combine(app.Environment.WebRootPath, "sitemap.xml");
+//     await context.Response.SendFileAsync(file);
+// });
 
 app.MapStaticAssets();
 
