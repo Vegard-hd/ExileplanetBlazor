@@ -1,4 +1,8 @@
-﻿<MudNavMenu>
+﻿@using System
+@using ExileplanetBlazor
+@inject IDirectusClient DirectusClient
+
+<MudNavMenu>
     <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">
         Home
     </MudNavLink>
@@ -22,30 +26,34 @@
 
     <MudDivider Class="my-2" />
 
-    <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">GAMES
+    <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">CATEGORIES
     </MudText>
 
-    <MudNavGroup Title="Battlefield" Icon="@Icons.Material.Filled.Explore" Expanded="false">
-        <MudNavLink Href="/games/battlefield" Icon="@Icons.Material.Filled.Dashboard">Overview</MudNavLink>
-        <MudNavLink Href="/games/battlefield/builds" Icon="@Icons.Material.Filled.Build">Builds</MudNavLink>
-        <MudNavLink Href="/games/battlefield/guides" Icon="@Icons.Material.Filled.Map">Guides</MudNavLink>
-        <MudNavLink Href="/games/battlefield/weapons" Icon="@Icons.Material.Filled.GpsFixed">Weapons</MudNavLink>
-    </MudNavGroup>
-
-    <MudNavGroup Title="Path of Exile" Icon="@Icons.Material.Filled.AutoAwesome" Expanded="false">
-        <MudNavLink Href="/games/path-of-exile" Icon="@Icons.Material.Filled.Dashboard">Overview</MudNavLink>
-        <MudNavLink Href="/games/path-of-exile/builds" Icon="@Icons.Material.Filled.AccountTree">Builds</MudNavLink>
-        <MudNavLink Href="/games/path-of-exile/guides" Icon="@Icons.Material.Filled.Timeline">Guides</MudNavLink>
-        <MudNavLink Href="/games/path-of-exile/items" Icon="@Icons.Material.Filled.Inventory">Items</MudNavLink>
-    </MudNavGroup>
-
-    <MudNavGroup Title="World of Warcraft" Icon="@Icons.Material.Filled.Castle" Expanded="false">
-        <MudNavLink Href="/games/world-of-warcraft" Icon="@Icons.Material.Filled.Dashboard">Overview</MudNavLink>
-        <MudNavLink Href="/games/world-of-warcraft/builds" Icon="@Icons.Material.Filled.Person">Class Builds
+    @if (categoriesLoading)
+    {
+        <MudNavLink Disabled="true" Href="#" Icon="@Icons.Material.Filled.HourglassTop">
+            Loading categories...
         </MudNavLink>
-        <MudNavLink Href="/games/world-of-warcraft/raids" Icon="@Icons.Material.Filled.Group">Raids</MudNavLink>
-        <MudNavLink Href="/games/world-of-warcraft/dungeons" Icon="@Icons.Material.Filled.Terrain">Dungeons</MudNavLink>
-    </MudNavGroup>
+    }
+    else if (categories.Count == 0)
+    {
+        <MudNavLink Disabled="true" Href="#" Icon="@Icons.Material.Filled.HelpOutline">
+            No categories available
+        </MudNavLink>
+    }
+    else
+    {
+        @foreach (var category in categories)
+        {
+            <MudNavLink ForceLoad="true" Href="@($"/category/{category.Category}")" Icon="@Icons.Material.Filled.Label">
+                @category.Name
+            </MudNavLink>
+        }
+    }
+
+    <MudDivider Class="my-2" />
+
+
 
     <MudDivider Class="my-2" />
 
@@ -61,3 +69,26 @@
         Discord
     </MudNavLink>
 </MudNavMenu>
+
+@code {
+    private IReadOnlyList<DirectusCategory> categories = Array.Empty<DirectusCategory>();
+    private bool categoriesLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            categories = await DirectusClient.GetAllCategories();
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to load categories: {ex.Message}");
+            categories = Array.Empty<DirectusCategory>();
+        }
+        finally
+        {
+            categoriesLoading = false;
+        }
+    }
+
+}

@@ -20,7 +20,7 @@
         </MudNavLink>
       </MudItem>
       <MudItem xs="12" md="4" Class="text-center">
-        <MudIcon Icon="Icons.Material.Filled.SportsEsports" Size="Size.Large" Style="font-size: 8rem;" />
+        <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Style="font-size: 8rem;" />
       </MudItem>
     </MudGrid>
   </MudPaper>
@@ -33,45 +33,22 @@
 
   @* Categories Section *@
   <MudDivider Class="my-6" />
-  <MudText Typo="Typo.h4" Class="mb-4">Browse by Category</MudText>
+  <MudText Typo="Typo.h4" Class="mb-8">Browse by Category</MudText>
   <MudGrid>
-    <MudItem xs="6" md="2">
-      <MudPaper Elevation="1" Class="pa-4 text-center mud-theme-primary" Style="cursor: pointer;">
-        <MudIcon Icon="Icons.Material.Filled.FlashOn" Size="Size.Large" Class="mb-2" />
-        <MudText Typo="Typo.subtitle1">Action</MudText>
-      </MudPaper>
-    </MudItem>
-    <MudItem xs="6" md="2">
-      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
-        <MudIcon Icon="Icons.Material.Filled.AutoAwesome" Size="Size.Large" Class="mb-2" />
-        <MudText Typo="Typo.subtitle1">RPG</MudText>
-      </MudPaper>
-    </MudItem>
-    <MudItem xs="6" md="2">
-      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
-        <MudIcon Icon="Icons.Material.Filled.Psychology" Size="Size.Large" Class="mb-2" />
-        <MudText Typo="Typo.subtitle1">Strategy</MudText>
-      </MudPaper>
-    </MudItem>
-    <MudItem xs="6" md="2">
-      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
-        <MudIcon Icon="Icons.Material.Filled.Lightbulb" Size="Size.Large" Class="mb-2" />
-        <MudText Typo="Typo.subtitle1">Indie</MudText>
-      </MudPaper>
-    </MudItem>
-    <MudItem xs="6" md="2">
-      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
-        <MudIcon Icon="Icons.Material.Filled.Group" Size="Size.Large" Class="mb-2" />
-        <MudText Typo="Typo.subtitle1">Multiplayer</MudText>
-      </MudPaper>
-    </MudItem>
-    <MudItem xs="6" md="2">
-      <MudPaper Elevation="1" Class="pa-4 text-center" Style="cursor: pointer;">
-        <MudIcon Icon="Icons.Material.Filled.RateReview" Size="Size.Large" Class="mb-2" />
-        <MudText Typo="Typo.subtitle1">Reviews</MudText>
-      </MudPaper>
-    </MudItem>
+    @foreach (var category in categories)
+    {
+      <MudItem Class="pa-md-6" xs="6" md="2">
+        <MudButton Href="@($"/category/{category.Category}")" Size="Size.Large" Class="pa-md-6" Variant="Variant.Filled"
+          Color="Color.Surface">
+          <MudText Style="white-space: nowrap;" Typo="Typo.h6">@category.Name</MudText>
+        </MudButton>
+
+      </MudItem>
+
+    }
+
   </MudGrid>
+  <MudDivider Class="my-6" />
 </MudContainer>
 
 
@@ -82,6 +59,9 @@
 @code {
 
   ObjectFit ImageFit = ObjectFit.Cover;
+  private IReadOnlyList<DirectusCategory> categories = Array.Empty<DirectusCategory>();
+
+  private bool isLoading { get; set; } = true;
 
   void SetImageFit(ObjectFit value)
   {
@@ -94,12 +74,18 @@
     try
     {
       posts = await DirectusClient.GetLatestPostsAsync(10, false, default);
-      Console.WriteLine(posts);
+
+      categories = await DirectusClient.GetAllCategories();
+
     }
     catch (Exception ex)
     {
-      // Handle error - you might want to show an error message to the user
-      Console.WriteLine($"Error loading posts: {ex.Message}");
+      Console.Error.WriteLine($"Failed to load categories: {ex.Message}");
+      categories = Array.Empty<DirectusCategory>();
+    }
+    finally
+    {
+      isLoading = false;
     }
   }
 }

@@ -21,6 +21,8 @@ public sealed class DirectusOptions
 
 public record DirectusTags(string[] Tags);
 
+public record DirectusCategory(string Category, string Name);
+
 
 public record DirectusCardPost
 {
@@ -109,7 +111,7 @@ public interface IDirectusClient
 
   Task<string[]> GetAllTags(CancellationToken ct = default);
 
-  Task<string[]> GetAllCategories(CancellationToken ct = default);
+  Task<IReadOnlyList<DirectusCategory>> GetAllCategories(CancellationToken ct = default);
   // Task<DirectusPost?> GetPostBySlugAsync(string slug, CancellationToken ct = default);
 }
 
@@ -373,12 +375,9 @@ public sealed class DirectusClient : IDirectusClient
 
         string Description = el.TryGetProperty("Description", out var su) ? su.GetString() ?? "" : "";
 
-        // string Article = el.TryGetProperty("Article", out var ar) ? ar.GetString() ?? "" : "";
-
         string Category = el.TryGetProperty("Category.Category", out var ca) ? ca.GetString() ?? "" : "";
 
         string Image = el.TryGetProperty("Image", out var im) ? im.GetString() ?? "" : "";
-
 
         var prop = el.GetProperty("Tags").EnumerateArray();
 
@@ -390,7 +389,6 @@ public sealed class DirectusClient : IDirectusClient
         DateTime? PublishedAt = el.TryGetProperty("date_created", out var p) && p.ValueKind == JsonValueKind.String
             && DateTime.TryParse(p.GetString(), out var dt) ? dt : null;
 
-
         list.Add(new DirectusCardPost(Id, Title, Slug, Description, Category, Image, [.. uniqueTags], PublishedAt));
 
         foreach (var tag in prop)
@@ -401,7 +399,6 @@ public sealed class DirectusClient : IDirectusClient
       }
     }
 
-    var tagsArray = uniqueTags.OrderBy(t => t).ToArray();
     _cache.Set(cacheKey, list, TimeSpan.FromMinutes(5));
 
     return list;
@@ -445,39 +442,49 @@ public sealed class DirectusClient : IDirectusClient
   }
 
 
-  public async Task<string[]> GetAllCategories(CancellationToken ct = default)
+  public async Task<IReadOnlyList<DirectusCategory>> GetAllCategories(CancellationToken ct = default)
   {
-    const string cacheKey = "directus_all_categories";
-    if (_cache.TryGetValue(cacheKey, out string[]? cachedCategories) && cachedCategories is not null)
+    const string cacheKey = "directus_all_categories_v2";
+    if (_cache.TryGetValue(cacheKey, out IReadOnlyList<DirectusCategory>? cachedCategories) && cachedCategories is not null)
     {
       return cachedCategories;
     }
 
-    string url = $"{_opt.BaseUrl}/items/Categories?fields=Category";
+    string url = $"{_opt.BaseUrl}/items/Categories?fields=Category,Name&sort=Name";
     using var resp = await _http.GetAsync(url, ct);
     resp.EnsureSuccessStatusCode();
 
     using var stream = await resp.Content.ReadAsStreamAsync(ct);
     var root = await JsonSerializer.DeserializeAsync<DirectusListResponse<JsonElement>>(stream, JsonOpts, ct);
 
-    var uniqueCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var uniqueCategories = new Dictionary<string, DirectusCategory>(StringComparer.OrdinalIgnoreCase);
 
     if (root?.Data is not null)
     {
       foreach (var el in root.Data)
       {
-        if (el.TryGetProperty("Category", out var name) && name.ValueKind == JsonValueKind.String)
+        var slug = el.TryGetProperty("Category", out var categoryElement) && categoryElement.ValueKind == JsonValueKind.String
+          ? categoryElement.GetString()
+          : null;
+
+        var name = el.TryGetProperty("Name", out var nameElement) && nameElement.ValueKind == JsonValueKind.String
+          ? nameElement.GetString()
+          : null;
+
+        if (string.IsNullOrWhiteSpace(slug))
         {
-          var value = name.GetString();
-          if (!string.IsNullOrWhiteSpace(value))
-          {
-            uniqueCategories.Add(value);
-          }
+          continue;
         }
+
+        var displayName = string.IsNullOrWhiteSpace(name) ? slug : name;
+        uniqueCategories[slug] = new DirectusCategory(slug, displayName);
       }
     }
 
-    var result = uniqueCategories.OrderBy(static x => x).ToArray();
+    var result = uniqueCategories.Values
+      .OrderBy(static x => x.Name, StringComparer.OrdinalIgnoreCase)
+      .ToArray();
+
     _cache.Set(cacheKey, result, TimeSpan.FromMinutes(5));
     return result;
   }

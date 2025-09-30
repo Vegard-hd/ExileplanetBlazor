@@ -33,7 +33,31 @@
   }
 
 
+  // ...existing code...
+  private string? _currentCategory;
 
+  protected override async Task OnParametersSetAsync()
+  {
+    var slug = string.IsNullOrWhiteSpace(Category) ? "none" : Category;
+
+    if (string.Equals(slug, _currentCategory, StringComparison.OrdinalIgnoreCase) && posts.Count > 0)
+    {
+      return;
+    }
+
+    _currentCategory = slug;
+
+    try
+    {
+      posts = await DirectusClient.GetAllCategory(slug, 1, default);
+    }
+    catch (Exception ex)
+    {
+      Console.Error.WriteLine($"Failed to load posts for category '{slug}': {ex.Message}");
+      posts = Array.Empty<DirectusCardPost>();
+    }
+  }
+  // ...existing code...
 
 
 }
