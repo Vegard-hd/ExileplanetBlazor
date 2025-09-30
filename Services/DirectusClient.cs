@@ -10,6 +10,8 @@ using Microsoft.Extensions.Options;
 using Flurl;
 using Flurl.Http;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using System.Collections;
+
 public sealed class DirectusOptions
 {
   public string BaseUrl { get; set; } = "";
@@ -103,9 +105,11 @@ public interface IDirectusClient
 
   Task<IReadOnlyList<DirectusPost>> GetDetailsOneArticle(string slug = "", bool forceRefresh = false, CancellationToken ct = default);
 
+  Task<IReadOnlyList<DirectusCardPost>> GetAllCategory(string category, int page = 1, CancellationToken ct = default);
 
   Task<string[]> GetAllTags(CancellationToken ct = default);
 
+  Task<string[]> GetAllCategories(CancellationToken ct = default);
   // Task<DirectusPost?> GetPostBySlugAsync(string slug, CancellationToken ct = default);
 }
 
@@ -328,11 +332,80 @@ public sealed class DirectusClient : IDirectusClient
   }
 
 
-  // public async Task<string[]> GetAllWithCategory(CancellationToken ct = default, string category)
-  // {
-  //   // TODO: fetch backend [filter][category]=category || [filter][category.category]=category
-  //   // render this category does not exist or has no posts if returns 0 items.
-  // }
+  public async Task<IReadOnlyList<DirectusCardPost>> GetAllCategory(string category, int page = 1, CancellationToken ct = default)
+  {
+    // TODO: fetch backend [filter][category]=category || [filter][category.category]=category
+    // render this category does not exist or has no posts if returns 0 items.
+    const int limit = 10;
+    var offset = Math.Max(0, (Math.Max(page, 1) - 1) * limit);
+
+    string cacheKey = $"allposts_{category}_{page}";
+    if (_cache.TryGetValue(cacheKey, out DirectusCardPost[]? cachedTags) && cachedTags is not null)
+    {
+      return cachedTags;
+    }
+    category = Uri.EscapeDataString(category);
+    // Request only the 'Tags' field from all items to minimize data transfer.
+    string url = $"{_opt.BaseUrl}/items/Posts?limit={limit}&offset={offset}&fields=id,Title,Slug,Description,Category.Category,Image,Tags,date_created&filter[Category][Category][_eq]={category}&filter[status][_eq]=published";
+
+    Console.WriteLine(url);
+
+    using var resp = await _http.GetAsync(url, ct);
+    resp.EnsureSuccessStatusCode();
+
+    using var stream = await resp.Content.ReadAsStreamAsync(ct);
+    var root = await JsonSerializer.DeserializeAsync<DirectusListResponse<JsonElement>>(stream, JsonOpts, ct);
+
+    var list = new List<DirectusCardPost>();
+
+    var uniqueTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    if (root?.Data != null)
+    {
+      foreach (var el in root.Data)
+      {
+
+        string Id = el.GetProperty("id").ToString();
+
+        string Title = el.TryGetProperty("Title", out var t) ? t.GetString() ?? "" : "";
+
+        string Slug = el.TryGetProperty("Slug", out var s) ? s.GetString() ?? "" : "";
+
+        string Description = el.TryGetProperty("Description", out var su) ? su.GetString() ?? "" : "";
+
+        // string Article = el.TryGetProperty("Article", out var ar) ? ar.GetString() ?? "" : "";
+
+        string Category = el.TryGetProperty("Category.Category", out var ca) ? ca.GetString() ?? "" : "";
+
+        string Image = el.TryGetProperty("Image", out var im) ? im.GetString() ?? "" : "";
+
+
+        var prop = el.GetProperty("Tags").EnumerateArray();
+
+        foreach (var tag in prop)
+        {
+          uniqueTags.Add(tag.ToString());
+        }
+
+        DateTime? PublishedAt = el.TryGetProperty("date_created", out var p) && p.ValueKind == JsonValueKind.String
+            && DateTime.TryParse(p.GetString(), out var dt) ? dt : null;
+
+
+        list.Add(new DirectusCardPost(Id, Title, Slug, Description, Category, Image, [.. uniqueTags], PublishedAt));
+
+        foreach (var tag in prop)
+        {
+          uniqueTags.Add(tag.ToString());
+        }
+
+      }
+    }
+
+    var tagsArray = uniqueTags.OrderBy(t => t).ToArray();
+    _cache.Set(cacheKey, list, TimeSpan.FromMinutes(5));
+
+    return list;
+  }
   public async Task<string[]> GetAllTags(CancellationToken ct = default)
   {
     const string cacheKey = "directus_all_tags";
@@ -371,6 +444,43 @@ public sealed class DirectusClient : IDirectusClient
     return tagsArray;
   }
 
+
+  public async Task<string[]> GetAllCategories(CancellationToken ct = default)
+  {
+    const string cacheKey = "directus_all_categories";
+    if (_cache.TryGetValue(cacheKey, out string[]? cachedCategories) && cachedCategories is not null)
+    {
+      return cachedCategories;
+    }
+
+    string url = $"{_opt.BaseUrl}/items/Categories?fields=Category";
+    using var resp = await _http.GetAsync(url, ct);
+    resp.EnsureSuccessStatusCode();
+
+    using var stream = await resp.Content.ReadAsStreamAsync(ct);
+    var root = await JsonSerializer.DeserializeAsync<DirectusListResponse<JsonElement>>(stream, JsonOpts, ct);
+
+    var uniqueCategories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    if (root?.Data is not null)
+    {
+      foreach (var el in root.Data)
+      {
+        if (el.TryGetProperty("Category", out var name) && name.ValueKind == JsonValueKind.String)
+        {
+          var value = name.GetString();
+          if (!string.IsNullOrWhiteSpace(value))
+          {
+            uniqueCategories.Add(value);
+          }
+        }
+      }
+    }
+
+    var result = uniqueCategories.OrderBy(static x => x).ToArray();
+    _cache.Set(cacheKey, result, TimeSpan.FromMinutes(5));
+    return result;
+  }
 
 
 }

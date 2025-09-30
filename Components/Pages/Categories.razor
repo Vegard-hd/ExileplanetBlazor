@@ -1,0 +1,39 @@
+@page "/category/{Category}"
+@using ExileplanetBlazor
+@using MudBlazor
+@using MudBlazor.Utilities
+@using MudBlazor.Extensions
+
+@using shared
+@using System.Linq
+
+@inject NavigationManager Navigation
+@inject IDirectusClient DirectusClient
+
+
+<PageTitle>ExilePlanet - Browse most recent posts by Category</PageTitle>
+
+
+<PostGrid Posts="posts" LoadingCardCount="6" />
+
+@code {
+
+  [Parameter]
+  public string? Category { get; set; }
+
+  public IReadOnlyList<DirectusCardPost> posts = [];
+
+  protected override async Task OnInitializedAsync()
+  {
+    if (String.IsNullOrEmpty(Category))
+    {
+      Category = "none";
+    }
+    posts = await DirectusClient.GetAllCategory(Category, 1, default);
+  }
+
+
+
+
+
+}
