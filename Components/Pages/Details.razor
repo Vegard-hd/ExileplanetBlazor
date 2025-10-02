@@ -8,12 +8,12 @@
 @inject IDirectusClient DirectusClient
 @inject MarkdownService MarkdownService
 
-<PageTitle>ExilePlanet - Gaming News, Reviews & Guides</PageTitle>
 @if (posts != null)
 {
 
   @foreach (var item in Rendered)
   {
+    <PageTitle>Exilelpanet post: @item.Post.Title</PageTitle>
 
     <div class="d-flex justify-center rounded">
       <MudImage Src="@($"https://cms.exileplanet.com/assets/{item.Image}?key=avifthumb")"
@@ -67,7 +67,7 @@
                   var colors = new[] { Color.Primary, Color.Secondary, Color.Info, Color.Success, Color.Warning, Color.Error,
                     Color.Dark };
                   var color = colors[i];
-                  <MudChip T="string" Href="@($"/articles?s={thisTag}")" Color="@color" Target="_self"
+                  <MudChip T="string" Href="@($"/articles?tags={thisTag}")" Color="@color" Target="_self"
                     Variant="Variant.Outlined">
                     @thisTag
                   </MudChip>

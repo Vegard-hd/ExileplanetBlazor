@@ -1,16 +1,10 @@
-using System.Net.Http;
 namespace ExileplanetBlazor;
 
 using System;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
-using Flurl;
-using Flurl.Http;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using System.Collections;
 
 public sealed class DirectusOptions
 {

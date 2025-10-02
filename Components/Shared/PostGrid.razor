@@ -25,13 +25,15 @@
           <MudSpacer />
 
           <MudCardActions>
-            <MudNavLink Href="@($"/details/{post.Slug}")">
-              <MudButton Variant="Variant.Text" Color="Color.Primary">Read More</MudButton>
-            </MudNavLink>
-            <MudSpacer />
-            <MudIconButton Icon="@Icons.Material.Filled.Share" Color="Color.Default" />
-            <MudIconButton Icon="@Icons.Material.Filled.Favorite" Color="Color.Default" />
+            <MudButton Class="pa-3 ma-2" Size="Size.Medium" Href="@($"/details/{post.Slug}")" Variant="Variant.Filled"
+              Color="Color.Secondary">
+              Read
+              More</MudButton>
+
+            @* <MudIconButton Icon="@Icons.Material.Filled.Share" Color="Color.Default" /> *@
+            @* <MudIconButton Icon="@Icons.Material.Filled.Favorite" Color="Color.Default" /> *@
           </MudCardActions>
+          <MudSpacer />
         </MudCard>
       </MudItem>
     }
