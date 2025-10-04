@@ -492,16 +492,18 @@ public sealed class DirectusClient : IDirectusClient
   {
     try
     {
-      var payload = new
+      var payload = new Dictionary<string, object>
       {
-        Name = name,
-        Email = email,
-        Message = message,
-        date_created = DateTime.UtcNow
+        ["Name"] = name,
+        ["Email"] = email,
+        ["Message"] = message
       };
 
       var url = $"{_opt.BaseUrl}/items/contactQueries";
-      using var resp = await _http.PostAsJsonAsync(url, payload, ct);
+
+      var content = JsonContent.Create(payload);
+      using var resp = await _http.PostAsync(url, content, ct);
+
       resp.EnsureSuccessStatusCode();
 
       return true;
