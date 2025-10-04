@@ -10,6 +10,9 @@ WORKDIR /app
 # Create non-root user for security
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 
+# Create directory for data protection keys
+RUN mkdir -p /app/keys && chown -R appuser:appuser /app/keys
+
 RUN apt-get update \
   && apt-get install -y curl unzip ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
@@ -27,6 +30,6 @@ RUN chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 8080
-ENV ASPNETCORE_URLS=http://+:8080
+
 ENV ASPNETCORE_ENVIRONMENT=Production
 ENTRYPOINT ["dotnet", "ExileplanetBlazor.dll"]

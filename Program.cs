@@ -3,14 +3,20 @@ using Markdig;
 using Ganss.Xss;
 using MudBlazor.Services;
 using ExileplanetBlazor;
-using GraphQL.Client.Http;
-using GraphQL.Client.Serializer.Newtonsoft;
-using System.Text.Json;
-using GraphQL;
-using GraphQL.Client.Abstractions;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.DataProtection;
+
 
 var builder = WebApplication.CreateBuilder(args);
+
+
+// Configure Data Protection for containerized environments
+if (builder.Environment.IsProduction())
+{
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo("/app/keys"))
+        .SetApplicationName("ExilePlanet");
+}
 
 // Configure forwarded headers for reverse proxy
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -18,7 +24,6 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
-    options.AllowedHosts = builder.Configuration.GetSection("AllowedHosts").Get<string[]>() ?? new[] { "exileplanet.com", "www.exileplanet.com" };
 
 });
 
