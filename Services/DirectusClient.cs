@@ -17,6 +17,7 @@ public record DirectusTags(string[] Tags);
 
 public record DirectusCategory(string Category, string Name);
 
+public record ContactQuery(string Name, string Email, string Message);
 
 public record DirectusCardPost
 {
@@ -106,6 +107,8 @@ public interface IDirectusClient
   Task<string[]> GetAllTags(CancellationToken ct = default);
 
   Task<IReadOnlyList<DirectusCategory>> GetAllCategories(CancellationToken ct = default);
+
+  Task<bool> SubmitContactQuery(string name, string email, string message, CancellationToken ct = default);
   // Task<DirectusPost?> GetPostBySlugAsync(string slug, CancellationToken ct = default);
 }
 
@@ -348,8 +351,6 @@ public sealed class DirectusClient : IDirectusClient
     // Request only the 'Tags' field from all items to minimize data transfer.
     string url = $"{_opt.BaseUrl}/items/Posts?limit={limit}&offset={offset}&fields=id,Title,Slug,Description,Category.Category,Image,Tags,date_created&filter[Category][Category][_eq]={category}&filter[status][_eq]=published";
 
-    Console.WriteLine(url);
-
     using var resp = await _http.GetAsync(url, ct);
     resp.EnsureSuccessStatusCode();
 
@@ -485,6 +486,31 @@ public sealed class DirectusClient : IDirectusClient
 
     _cache.Set(cacheKey, result, TimeSpan.FromMinutes(5));
     return result;
+  }
+
+  public async Task<bool> SubmitContactQuery(string name, string email, string message, CancellationToken ct = default)
+  {
+    try
+    {
+      var payload = new
+      {
+        Name = name,
+        Email = email,
+        Message = message,
+        date_created = DateTime.UtcNow
+      };
+
+      var url = $"{_opt.BaseUrl}/items/contactQueries";
+      using var resp = await _http.PostAsJsonAsync(url, payload, ct);
+      resp.EnsureSuccessStatusCode();
+
+      return true;
+    }
+    catch (Exception ex)
+    {
+      Console.Error.WriteLine($"Failed to submit contact query: {ex.Message}");
+      return false;
+    }
   }
 
 

@@ -1,0 +1,109 @@
+@page "/contact"
+@using System.ComponentModel.DataAnnotations
+@using ExileplanetBlazor
+@inject IDirectusClient DirectusClient
+@inject ISnackbar Snackbar
+
+<PageTitle>Contact - ExilePlanet</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-8 mb-16">
+  <MudText Typo="Typo.h3" Class="mb-2">Contact Us</MudText>
+  <MudText Typo="Typo.body1" Class="mb-6" Style="color: var(--mud-palette-text-secondary);">
+    Have a question, suggestion, or feedback? Send us a message and we'll get back to you.
+  </MudText>
+
+  <MudPaper Elevation="0" Class="pa-6">
+    <MudForm @ref="form" @bind-IsValid="@isValid">
+      <MudTextField @bind-Value="name" Label="Your Name" Variant="Variant.Outlined" Required="true"
+        RequiredError="Name is required" Class="mb-4" />
+
+      <MudTextField @bind-Value="email" Label="Email Address" Variant="Variant.Outlined" Required="true"
+        RequiredError="Email is required"
+        Validation="@(new EmailAddressAttribute() { ErrorMessage = "Invalid email address" })" Class="mb-4" />
+
+      <MudTextField @bind-Value="message" Label="Message" Variant="Variant.Outlined" Required="true"
+        RequiredError="Message is required" Lines="8" Class="mb-4" />
+
+      <MudCheckBox @bind-Value="hasConsented" Required="true" Color="Color.Primary" Class="mb-4">
+        <MudText Typo="Typo.body2">
+          I have read and agree to the <MudLink Href="/privacy-policy" Target="_blank">Privacy Policy</MudLink>
+          and understand that my email address and message will be stored. I acknowledge the inherent privacy risks
+          associated with submitting personal information online.
+        </MudText>
+      </MudCheckBox>
+
+      <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SubmitAsync"
+        Disabled="@(!isValid || !hasConsented || isSubmitting)" FullWidth="true">
+        @if (isSubmitting)
+        {
+          <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" />
+          <span>Sending...</span>
+        }
+        else
+        {
+          <span>Send Message</span>
+        }
+      </MudButton>
+    </MudForm>
+  </MudPaper>
+</MudContainer>
+
+@code {
+  private MudForm form = null!;
+  private bool isValid;
+  private bool isSubmitting;
+  private bool hasConsented;
+
+  private string name = string.Empty;
+  private string email = string.Empty;
+  private string message = string.Empty;
+
+  private async Task SubmitAsync()
+  {
+    await form.Validate();
+
+    if (!isValid)
+    {
+      Snackbar.Add("Please fill in all required fields correctly.", Severity.Warning);
+      return;
+    }
+
+    if (!hasConsented)
+    {
+      Snackbar.Add("You must agree to the Privacy Policy before submitting.", Severity.Warning);
+      return;
+    }
+
+    isSubmitting = true;
+
+    try
+    {
+      var success = await DirectusClient.SubmitContactQuery(name, email, message);
+
+      if (success)
+      {
+        Snackbar.Add("Thank you! Your message has been sent successfully.", Severity.Success);
+
+        // Clear form
+        name = string.Empty;
+        email = string.Empty;
+        message = string.Empty;
+        hasConsented = false;
+        form.ResetValidation();
+      }
+      else
+      {
+        Snackbar.Add("Something went wrong. Please try again later.", Severity.Error);
+      }
+    }
+    catch (Exception ex)
+    {
+      Console.Error.WriteLine($"Contact form error: {ex.Message}");
+      Snackbar.Add("Failed to send message. Please try again.", Severity.Error);
+    }
+    finally
+    {
+      isSubmitting = false;
+    }
+  }
+}

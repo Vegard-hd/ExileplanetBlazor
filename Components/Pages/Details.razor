@@ -174,7 +174,6 @@ else
     try
     {
       posts = await DirectusClient.GetDetailsOneArticle(ArticleSlug, default);
-      Console.WriteLine(posts);
       Rendered = posts
       .Select(p => (p, HtmlArticle: MarkdownService.ToHtml(p.Article), p.Image, p.PublishedAt, p.Tags)).ToList();
 
