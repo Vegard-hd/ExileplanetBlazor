@@ -7,7 +7,8 @@
     {
       <MudItem xs="12" sm="6" md="4">
         <MudCard Elevation="2" Class="mb-4 h-100 d-flex flex-column">
-          <MudImage ObjectFit="ObjectFit.Cover" Src="@($"https://cms.exileplanet.com/assets/{post.Image}?key=avifthumb")"
+          <MudImage loading="lazy" ObjectFit="ObjectFit.Cover"
+            Src="@($"https://cms.exileplanet.com/assets/{post.Image}?key=avifthumb")"
             FallbackSrc="@($"https://cms.exileplanet.com/assets/{post.Image}?key=webpthumb")"
             Alt="@($"{post.Title} article image")" Class="rounded-t" />
 

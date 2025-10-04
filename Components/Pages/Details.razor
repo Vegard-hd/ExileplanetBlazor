@@ -32,7 +32,7 @@
     </HeadContent>
 
     <div class="d-flex justify-center rounded">
-      <MudImage Src="@($"https://cms.exileplanet.com/assets/{item.Image}?key=avifthumb")"
+      <MudImage loading="lazy" Src="@($"https://cms.exileplanet.com/assets/{item.Image}?key=avifthumb")"
         FallbackSrc="@($"https://cms.exileplanet.com/assets/{item.Image}?key=webpthumb")"
         Alt="@($"{item.Image} article image")" Style="width: 100dvw" Class="rounded-lg mb-10">
       </MudImage>

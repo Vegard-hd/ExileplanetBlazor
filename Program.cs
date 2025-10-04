@@ -5,8 +5,25 @@ using MudBlazor.Services;
 using ExileplanetBlazor;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
+
+
+
+//Brotli compressions setup
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+
+builder.Services.Configure<BrotliCompressionProviderOptions>(options =>
+{
+    options.Level = System.IO.Compression.CompressionLevel.SmallestSize;
+});
+
 
 // Configure Sentry
 builder.WebHost.UseSentry(options =>
@@ -135,6 +152,8 @@ app.MapGet("/sentry-test", () =>
 {
     throw new Exception("This is a test error for Sentry!");
 });
+
+app.UseResponseCompression();
 
 app.MapStaticAssets();
 
