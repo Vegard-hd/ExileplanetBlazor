@@ -14,13 +14,14 @@
 
     <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">CONTENT
         TYPES</MudText>
-    <MudNavLink Href="/guides" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.MenuBook">
+    <MudNavLink Href="/articles?tags=Builds%2CGuides" Match="NavLinkMatch.Prefix"
+        Icon="@Icons.Material.Filled.MenuBook">
         Guides & Builds
     </MudNavLink>
-    <MudNavLink Href="/reviews" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.RateReview">
+    <MudNavLink Href="/articles?tags=Reviews" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.RateReview">
         Reviews
     </MudNavLink>
-    <MudNavLink Href="/news" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.NewReleases">
+    <MudNavLink Href="/articles?tags=News" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.NewReleases">
         News & Updates
     </MudNavLink>
 
@@ -65,9 +66,7 @@
     <MudNavLink Href="/contact" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ContactMail">
         Contact
     </MudNavLink>
-    <MudNavLink Href="/discord" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Forum">
-        Discord
-    </MudNavLink>
+
 </MudNavMenu>
 
 @code {

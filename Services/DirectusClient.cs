@@ -151,7 +151,11 @@ public sealed class DirectusClient : IDirectusClient
 
     if (tagsProvided)
     {
-      querySegments.Add($"filter[Tags][_contains]={Uri.EscapeDataString(tags!)}");
+      var tagArray = tags!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+      for (int i = 0; i < tagArray.Length; i++)
+      {
+        querySegments.Add($"filter[_or][{i}][Tags][_icontains]={Uri.EscapeDataString(tagArray[i])}");
+      }
     }
 
     var url = $"{_opt.BaseUrl}/items/{_opt.PostsCollection}?{string.Join('&', querySegments)}";
