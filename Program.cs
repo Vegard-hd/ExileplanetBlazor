@@ -18,6 +18,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.KnownNetworks.Clear();
     options.KnownProxies.Clear();
+    options.AllowedHosts = builder.Configuration.GetSection("AllowedHosts").Get<string[]>() ?? new[] { "exileplanet.com", "www.exileplanet.com" };
+
 });
 
 builder.Services.AddMudServices();
