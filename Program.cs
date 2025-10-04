@@ -6,8 +6,20 @@ using ExileplanetBlazor;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.DataProtection;
 
-
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure Sentry
+builder.WebHost.UseSentry(options =>
+{
+    options.Dsn = builder.Configuration["Sentry:Dsn"];
+    options.Environment = builder.Environment.EnvironmentName;
+    options.TracesSampleRate = builder.Environment.IsProduction() ? 0.2 : 1.0;
+    options.Debug = builder.Environment.IsDevelopment();
+    options.SendDefaultPii = false; // Don't send personally identifiable information
+    options.AttachStacktrace = true;
+    options.MinimumBreadcrumbLevel = LogLevel.Information;
+    options.MinimumEventLevel = LogLevel.Warning;
+});
 
 
 // Disable host filtering for reverse proxy (Dokploy handles this)
@@ -116,6 +128,12 @@ app.MapGet("/sitemap.xml", async context =>
 {
     var file = Path.Combine(app.Environment.WebRootPath, "sitemap.xml");
     await context.Response.SendFileAsync(file);
+});
+
+// TEST ENDPOINT - Remove after verifying Sentry works
+app.MapGet("/sentry-test", () =>
+{
+    throw new Exception("This is a test error for Sentry!");
 });
 
 app.MapStaticAssets();
