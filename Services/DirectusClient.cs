@@ -55,6 +55,7 @@ public record DirectusCardPost
 public record DirectusPost : DirectusCardPost
 {
   public string Article { get; init; }
+  public string Meta_Description { get; init; }
 
   public DirectusPost(
     string id,
@@ -64,6 +65,7 @@ public record DirectusPost : DirectusCardPost
     string article,
     string category,
     string image,
+    string meta_description,
     string[] tags,
     DateTime? publishedAt
   ) : base(id, title, slug, description, category, image, tags, publishedAt)
@@ -75,6 +77,7 @@ public record DirectusPost : DirectusCardPost
     Article = article;
     Category = category;
     Image = image;
+    Meta_Description = meta_description;
     PublishedAt = publishedAt;
   }
 }
@@ -283,6 +286,9 @@ public sealed class DirectusClient : IDirectusClient
       foreach (var el in root.Data)
       {
 
+        string meta_description = el.GetProperty("SEO").GetProperty("meta_description").ToString();
+
+
         string Id = el.GetProperty("id").ToString();
 
         var prop = el.GetProperty("Tags").EnumerateArray();
@@ -325,7 +331,7 @@ public sealed class DirectusClient : IDirectusClient
         DateTime? PublishedAt = el.TryGetProperty("date_created", out var p) && p.ValueKind == JsonValueKind.String
             && DateTime.TryParse(p.GetString(), out var dt) ? dt : null;
 
-        list.Add(new DirectusPost(Id, Title, Slug, Description, Article, Category, Image, [.. uniqueTags], PublishedAt));
+        list.Add(new DirectusPost(Id, Title, Slug, Description, Article, Category, Image, meta_description, [.. uniqueTags], PublishedAt));
         _cache.Set(cacheKey, list, TimeSpan.FromMinutes(5));
       }
     }

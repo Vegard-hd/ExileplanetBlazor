@@ -8,8 +8,17 @@ using GraphQL.Client.Serializer.Newtonsoft;
 using System.Text.Json;
 using GraphQL;
 using GraphQL.Client.Abstractions;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure forwarded headers for reverse proxy
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddMudServices();
 
@@ -32,13 +41,44 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton<HtmlSanitizer>();  // for optional sanitization
 builder.Services.AddSingleton<MarkdownService>();
 
-
-
+// Add security headers
+builder.Services.AddHsts(options =>
+{
+    options.Preload = true;
+    options.IncludeSubDomains = true;
+    options.MaxAge = TimeSpan.FromDays(365);
+});
 
 // Add services to the container.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
 var app = builder.Build();
+
+// Configure forwarded headers FIRST (before other middleware)
+app.UseForwardedHeaders();
+
+// Add security headers middleware
+app.Use(async (context, next) =>
+{
+    // Security headers
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+    // Content Security Policy (adjust as needed for your external resources)
+    context.Response.Headers["Content-Security-Policy"] =
+        "default-src 'self'; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data: https://cms.exileplanet.com; " +
+        "font-src 'self' data:; " +
+        "connect-src 'self' https://cms.exileplanet.com; " +
+        "frame-ancestors 'self';";
+
+    await next();
+});
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
@@ -46,6 +86,11 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+}
+else
+{
+    // Development-only: More verbose error pages
+    app.UseDeveloperExceptionPage();
 }
 
 app.UseHttpsRedirection();
