@@ -9,7 +9,12 @@
   <MudAppBar Elevation="1" Color="Color.Primary" Fixed="true">
     <MudIconButton Icon="Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
       OnClick="@((e) => DrawerToggle())" />
-    <MudText Typo="Typo.h5" Class="ml-3">ExilePlanet</MudText>
+    <MudText Typo="Typo.h4" Class="ml-3">ExilePlanet</MudText>
+    <MudAvatar Size="Size.Large" Class="ms-5" Style="background-color: transparent; box-shadow: none;">
+      <MudImage Elevation="0" ObjectFit="ObjectFit.Fill" Alt="Favicon for exileplanet.com"
+        Src="/android-chrome-192x192.png">
+      </MudImage>
+    </MudAvatar>
     <MudSpacer />
     <MudIconButton Icon="Icons.Material.Filled.Search" Color="Color.Inherit" />
     <MudIconButton Icon="Icons.Material.Filled.AccountCircle" Color="Color.Inherit" />
