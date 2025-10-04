@@ -10,6 +10,13 @@ using Microsoft.AspNetCore.DataProtection;
 var builder = WebApplication.CreateBuilder(args);
 
 
+// Disable host filtering for reverse proxy (Dokploy handles this)
+builder.WebHost.ConfigureKestrel(serverOptions =>
+{
+    serverOptions.AllowSynchronousIO = true;
+});
+
+
 // Configure Data Protection for containerized environments
 if (builder.Environment.IsProduction())
 {
