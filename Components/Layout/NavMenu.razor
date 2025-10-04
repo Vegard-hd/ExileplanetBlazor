@@ -2,76 +2,117 @@
 @using ExileplanetBlazor
 @inject IDirectusClient DirectusClient
 
-<MudNavMenu>
-    <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">
-        Home
-    </MudNavLink>
-    <MudNavLink Href="/articles" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Article">
-        All Articles
-    </MudNavLink>
-
-    <MudDivider Class="my-2" />
-
-    <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">CONTENT
-        TYPES</MudText>
-    <MudNavLink Href="/articles?tags=Builds%2CGuides" Match="NavLinkMatch.Prefix"
-        Icon="@Icons.Material.Filled.MenuBook">
-        Guides & Builds
-    </MudNavLink>
-    <MudNavLink Href="/articles?tags=Reviews" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.RateReview">
-        Reviews
-    </MudNavLink>
-    <MudNavLink Href="/articles?tags=News%2CUpdates" Match="NavLinkMatch.Prefix"
-        Icon="@Icons.Material.Filled.NewReleases">
-        News & Updates
-    </MudNavLink>
-
-    <MudDivider Class="my-2" />
-
-    <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">CATEGORIES
-    </MudText>
-
-    @if (categoriesLoading)
-    {
-        <MudNavLink Disabled="true" Href="#" Icon="@Icons.Material.Filled.HourglassTop">
-            Loading categories...
-        </MudNavLink>
+<style>
+    /* Screen-reader only (visible on focus) */
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
     }
-    else if (categories.Count == 0)
-    {
-        <MudNavLink Disabled="true" Href="#" Icon="@Icons.Material.Filled.HelpOutline">
-            No categories available
-        </MudNavLink>
+
+    .sr-only-focusable:active,
+    .sr-only-focusable:focus {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
     }
-    else
-    {
-        @foreach (var category in categories)
+</style>
+
+<a href="#main" class="sr-only sr-only-focusable">Skip to main content</a>
+
+<nav aria-label="Main navigation" role="navigation">
+    <MudNavMenu id="main" aria-labelledby="nav-heading">
+        <h2 id="nav-heading" class="sr-only">Main navigation</h2>
+
+        <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home" aria-label="Home" title="Home">
+            Home
+        </MudNavLink>
+        <MudNavLink Href="/articles" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Article"
+            aria-label="All articles" title="All articles">
+            All Articles
+        </MudNavLink>
+
+        <MudDivider Class="my-2" aria-hidden="true" />
+
+        <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);"
+            aria-hidden="true">CONTENT
+            TYPES</MudText>
+        <MudNavLink Href="/articles?tags=Builds%2CGuides" Match="NavLinkMatch.Prefix"
+            Icon="@Icons.Material.Filled.MenuBook" aria-label="Guides and builds" title="Guides & Builds">
+            Guides & Builds
+        </MudNavLink>
+        <MudNavLink Href="/articles?tags=Reviews" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.RateReview"
+            aria-label="Reviews" title="Reviews">
+            Reviews
+        </MudNavLink>
+        <MudNavLink Href="/articles?tags=News%2CUpdates" Match="NavLinkMatch.Prefix"
+            Icon="@Icons.Material.Filled.NewReleases" aria-label="News and updates" title="News & Updates">
+            News & Updates
+        </MudNavLink>
+
+        <MudDivider Class="my-2" aria-hidden="true" />
+
+        <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);"
+            aria-hidden="true">CATEGORIES
+        </MudText>
+
+        @if (categoriesLoading)
         {
-            <MudNavLink ForceLoad="true" Href="@($"/category/{category.Category}")" Icon="@Icons.Material.Filled.Label">
-                @category.Name
+            <MudNavLink Disabled="true" Href="#" Icon="@Icons.Material.Filled.HourglassTop" role="status" aria-live="polite"
+                aria-label="Loading categories">
+                Loading categories...
             </MudNavLink>
         }
-    }
+        else if (categories.Count == 0)
+        {
+            <MudNavLink Disabled="true" Href="#" Icon="@Icons.Material.Filled.HelpOutline"
+                aria-label="No categories available">
+                No categories available
+            </MudNavLink>
+        }
+        else
+        {
+            @foreach (var category in categories)
+            {
+                <MudNavLink ForceLoad="true" Href="@($"/category/{category.Category}")" Icon="@Icons.Material.Filled.Label"
+                    aria-label="@($"Category: {category.Name}")" title="@category.Name">
+                    @category.Name
+                </MudNavLink>
+            }
+        }
 
-    <MudDivider Class="my-2" />
+        <MudDivider Class="my-2" aria-hidden="true" />
 
+        <MudDivider Class="my-2" aria-hidden="true" />
 
+        <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);"
+            aria-hidden="true">COMMUNITY
+        </MudText>
+        <MudNavLink Href="/about" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Info" aria-label="About"
+            title="About">
+            About
+        </MudNavLink>
+        <MudNavLink Href="/contact" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ContactMail"
+            aria-label="Contact" title="Contact">
+            Contact
+        </MudNavLink>
+        <MudNavLink Href="/privacy-policy" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.PrivacyTip"
+            aria-label="Privacy policy" title="Privacy policy">
+            Privacy policy
+        </MudNavLink>
 
-    <MudDivider Class="my-2" />
-
-    <MudText Class="ps-4 pb-2 pt-2" Typo="Typo.subtitle2" Style="color: var(--mud-palette-text-secondary);">COMMUNITY
-    </MudText>
-    <MudNavLink Href="/about" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Info">
-        About
-    </MudNavLink>
-    <MudNavLink Href="/contact" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ContactMail">
-        Contact
-    </MudNavLink>
-    <MudNavLink Href="/privacy-policy" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.PrivacyTip">
-        Privacy policy
-    </MudNavLink>
-
-</MudNavMenu>
+    </MudNavMenu>
+</nav>
 
 @code {
     private IReadOnlyList<DirectusCategory> categories = Array.Empty<DirectusCategory>();

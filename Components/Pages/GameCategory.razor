@@ -67,7 +67,8 @@
               <MudText Typo="Typo.body2">@post.Description</MudText>
             </MudCardContent>
             <MudCardActions>
-              <MudButton Variant="Variant.Text" Color="Color.Primary" Href="@($"/articles/{post.Slug}")">
+              <MudButton aria-label="Read more" Variant="Variant.Text" Color="Color.Primary"
+                Href="@($"/articles/{post.Slug}")">
                 Read More
               </MudButton>
               <MudSpacer />

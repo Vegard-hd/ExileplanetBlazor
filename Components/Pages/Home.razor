@@ -30,39 +30,40 @@
 
 <MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
   @* Hero Section *@
-  <MudPaper Elevation="0" Class="pa-8 mb-6"
+  <MudPaper Elevation="0" Class="pa-8 mb-6" role="banner" aria-label="Welcome banner"
     Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
     <MudGrid Justify="Justify.Center">
       <MudItem xs="12" md="8">
-        <MudText Typo="Typo.h2" Class="mb-2">Welcome to ExilePlanet</MudText>
+        <MudText Typo="Typo.h2" Class="mb-2" role="heading" aria-level="1">Welcome to ExilePlanet</MudText>
         <MudText Typo="Typo.h6" Class="mb-4">Your ultimate destination for gaming news, reviews, and guides</MudText>
-        <MudNavLink Href="/Articles">
+        <MudNavLink Href="/Articles" aria-label="Navigate to articles page">
           <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large">
             Explore Articles
           </MudButton>
         </MudNavLink>
       </MudItem>
       <MudItem xs="12" md="4" Class="text-center">
-        <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Style="font-size: 8rem;" />
+        <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Style="font-size: 8rem;"
+          aria-hidden="true" />
       </MudItem>
     </MudGrid>
   </MudPaper>
 
-  <MudText Typo="Typo.h4" Class="mb-4">Featured Articles</MudText>
+  <MudText Typo="Typo.h4" Class="mb-4" role="heading" aria-level="2">Featured Articles</MudText>
 
 
 
-  <PostGrid Posts="posts" LoadingCardCount="6" />
+  <PostGrid Posts="posts" LoadingCardCount="6" role="region" aria-label="Featured articles grid" />
 
   @* Categories Section *@
-  <MudDivider Class="my-6" />
-  <MudText Typo="Typo.h4" Class="mb-8">Browse by Category</MudText>
-  <MudGrid>
+  <MudDivider Class="my-6" role="separator" aria-hidden="true" />
+  <MudText Typo="Typo.h4" Class="mb-8" role="heading" aria-level="2">Browse by Category</MudText>
+  <MudGrid role="navigation" aria-label="Category navigation">
     @foreach (var category in categories)
     {
       <MudItem Class="pa-md-6" xs="6" md="2">
         <MudButton Href="@($"/category/{category.Category}")" Size="Size.Large" Class="pa-md-6" Variant="Variant.Filled"
-          Color="Color.Surface">
+          Color="Color.Surface" aria-label="@($"Browse {category.Name} category")">
           <MudText Style="white-space: nowrap;" Typo="Typo.h6">@category.Name</MudText>
         </MudButton>
 
@@ -71,7 +72,7 @@
     }
 
   </MudGrid>
-  <MudDivider Class="my-6" />
+  <MudDivider Class="my-6" role="separator" aria-hidden="true" />
 </MudContainer>
 
 

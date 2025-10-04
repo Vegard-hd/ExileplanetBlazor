@@ -26,7 +26,8 @@
 
       <MudCheckBox @bind-Value="hasConsented" Required="true" Color="Color.Primary" Class="mb-4">
         <MudText Typo="Typo.body2">
-          I have read and agree to the <MudLink Href="/privacy-policy" Target="_blank">Privacy Policy</MudLink>
+          I have read and agree to the <MudLink aria-label="privacy policy" Href="/privacy-policy" Target="_blank">
+            Privacy Policy</MudLink>
           and understand that my email address and message will be stored. I acknowledge the inherent privacy risks
           associated with submitting personal information online.
         </MudText>

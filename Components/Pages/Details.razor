@@ -83,8 +83,8 @@
                   var colors = new[] { Color.Primary, Color.Secondary, Color.Info, Color.Success, Color.Warning, Color.Error,
                     Color.Dark };
                   var color = colors[i];
-                  <MudChip T="string" Href="@($"/articles?tags={thisTag}")" Color="@color" Target="_self"
-                    Variant="Variant.Outlined">
+                  <MudChip T="string" aria-label="@($"tag-{thisTag}")" Href="@($"/articles?tags={thisTag}")" Color="@color"
+                    Target="_self" Variant="Variant.Outlined">
                     @thisTag
                   </MudChip>
                 }
