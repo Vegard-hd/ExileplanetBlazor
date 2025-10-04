@@ -52,6 +52,14 @@ if (builder.Environment.IsProduction())
     builder.Services.AddDataProtection()
         .PersistKeysToFileSystem(new DirectoryInfo("/app/keys"))
         .SetApplicationName("ExilePlanet");
+
+    // Add security headers
+    builder.Services.AddHsts(options =>
+    {
+        options.Preload = true;
+        options.IncludeSubDomains = true;
+        options.MaxAge = TimeSpan.FromDays(365);
+    });
 }
 
 // Configure forwarded headers for reverse proxy
@@ -84,13 +92,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton<HtmlSanitizer>();  // for optional sanitization
 builder.Services.AddSingleton<MarkdownService>();
 
-// Add security headers
-builder.Services.AddHsts(options =>
-{
-    options.Preload = true;
-    options.IncludeSubDomains = true;
-    options.MaxAge = TimeSpan.FromDays(365);
-});
+
 
 // Add services to the container.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
