@@ -96,11 +96,11 @@ app.Use(async (context, next) =>
     // Content Security Policy (adjust as needed for your external resources)
     context.Response.Headers["Content-Security-Policy"] =
         "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-        "style-src 'self' 'unsafe-inline'; " +
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.rybbit.io; " +
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
         "img-src 'self' data: https://cms.exileplanet.com; " +
-        "font-src 'self' data:; " +
-        "connect-src 'self' https://cms.exileplanet.com; " +
+        "font-src 'self' data: https://fonts.gstatic.com; " +
+        "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io; " +
         "frame-ancestors 'self';";
 
     await next();
