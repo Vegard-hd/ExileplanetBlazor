@@ -35,7 +35,7 @@
       <MudImage loading="lazy"
         Src="@($"https://cms.exileplanet.com/assets/{item.Image}?key=avifupscaler&t={DateTime.Now.Ticks}")"
         FallbackSrc="@($"https://cms.exileplanet.com/assets/{item.Image}?key=upscaler&t={DateTime.Now.Ticks}")"
-        Alt="@($"{item.Image} article image")" Style="width: 100dvw" Class="rounded-lg mb-10">
+        Alt="@($"{item.Image} article image")" Style="width: 100%; max-width: 100%; height: auto;" Class="rounded-lg mb-10">
       </MudImage>
     </div>
 
