@@ -3,6 +3,8 @@ WORKDIR /src
 COPY . .
 RUN dotnet restore
 RUN dotnet publish -c Release -o /app/publish --no-restore
+WORKDIR /src/script
+RUN bun install
 
 FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
 WORKDIR /app
