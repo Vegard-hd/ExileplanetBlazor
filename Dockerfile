@@ -21,11 +21,14 @@ RUN apt-get update \
 
 # Copy application files
 COPY --from=build /app/publish .
-COPY ./script ./script
 
-# Install Bun dependencies for the script
+# Copy script files and install dependencies
+COPY ./script/package.json ./script/bun.lockb* ./script/
 WORKDIR /app/script
-RUN bun install
+RUN bun install --frozen-lockfile
+
+# Copy the rest of the script files
+COPY ./script .
 
 # Back to app directory
 WORKDIR /app
