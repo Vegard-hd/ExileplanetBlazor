@@ -49,9 +49,13 @@ builder.WebHost.ConfigureKestrel(serverOptions =>
 // Configure Data Protection for containerized environments
 if (builder.Environment.IsProduction())
 {
+    var keysPath = "/app/keys";
+    Directory.CreateDirectory(keysPath); // Ensure directory exists
+
     builder.Services.AddDataProtection()
-        .PersistKeysToFileSystem(new DirectoryInfo("/app/keys"))
-        .SetApplicationName("ExilePlanet");
+        .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+        .SetApplicationName("ExilePlanet")
+        .SetDefaultKeyLifetime(TimeSpan.FromDays(90));
 
     // Add security headers
     builder.Services.AddHsts(options =>
@@ -131,14 +135,14 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+    // Don't use HTTPS redirect in production - reverse proxy handles TLS
 }
 else
 {
     // Development-only: More verbose error pages
     app.UseDeveloperExceptionPage();
+    app.UseHttpsRedirection(); // Only redirect in development
 }
-
-app.UseHttpsRedirection();
 
 
 app.UseAntiforgery();
