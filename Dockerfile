@@ -10,9 +10,6 @@ WORKDIR /app
 # Create non-root user for security
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 
-# Create directory for data protection keys
-RUN mkdir -p /app/keys && chown -R appuser:appuser /app/keys
-
 RUN apt-get update \
   && apt-get install -y curl unzip ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
@@ -23,8 +20,8 @@ RUN apt-get update \
 COPY --from=build /app/publish .
 COPY ./script ./script
 
-# Set ownership to non-root user
-RUN chown -R appuser:appuser /app
+# Create directory for data protection keys and set ownership
+RUN mkdir -p /app/keys && chown -R appuser:appuser /app
 
 # Switch to non-root user
 USER appuser

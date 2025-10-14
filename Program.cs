@@ -50,12 +50,28 @@ builder.WebHost.ConfigureKestrel(serverOptions =>
 if (builder.Environment.IsProduction())
 {
     var keysPath = "/app/keys";
-    Directory.CreateDirectory(keysPath); // Ensure directory exists
 
-    builder.Services.AddDataProtection()
-        .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
-        .SetApplicationName("ExilePlanet")
-        .SetDefaultKeyLifetime(TimeSpan.FromDays(90));
+    try
+    {
+        Directory.CreateDirectory(keysPath);
+
+        // Test write permissions
+        var testFile = Path.Combine(keysPath, ".test");
+        File.WriteAllText(testFile, "test");
+        File.Delete(testFile);
+
+        builder.Services.AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+            .SetApplicationName("ExilePlanet")
+            .SetDefaultKeyLifetime(TimeSpan.FromDays(90));
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"WARNING: Could not configure Data Protection keys at {keysPath}: {ex.Message}");
+        // Fallback to ephemeral keys (will cause token issues on restart)
+        builder.Services.AddDataProtection()
+            .SetApplicationName("ExilePlanet");
+    }
 
     // Add security headers
     builder.Services.AddHsts(options =>
