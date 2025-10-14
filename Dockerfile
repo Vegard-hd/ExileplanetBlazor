@@ -11,6 +11,7 @@ WORKDIR /app
 # Create non-root user for security
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 
+# Install Bun as root
 RUN apt-get update \
   && apt-get install -y curl unzip ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
@@ -18,11 +19,16 @@ RUN apt-get update \
   && mv /root/.bun/bin/bun /usr/local/bin/bun \
   && rm -rf /root/.bun
 
-WORKDIR /src/script
-RUN bun install
-
+# Copy application files
 COPY --from=build /app/publish .
 COPY ./script ./script
+
+# Install Bun dependencies for the script
+WORKDIR /app/script
+RUN bun install
+
+# Back to app directory
+WORKDIR /app
 
 # Create directory for data protection keys and set ownership
 RUN mkdir -p /app/keys && chown -R appuser:appuser /app
