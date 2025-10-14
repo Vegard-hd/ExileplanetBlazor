@@ -1,4 +1,9 @@
-import { createDirectus, rest, readItems, staticToken } from "@directus/sdk";
+import {
+  createDirectus,
+  rest,
+  readItems,
+  staticToken,
+} from "./node_modules/@directus/sdk/dist/index";
 import { SitemapStream, streamToPromise } from "sitemap";
 import { gzipSync } from "zlib";
 import { config } from "dotenv";
