@@ -4,13 +4,32 @@ COPY . .
 RUN dotnet restore
 RUN dotnet publish -c Release -o /app/publish --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:9.0
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
 WORKDIR /app
+
+# Create non-root user for security
+RUN groupadd -r appuser && useradd -r -g appuser appuser
+
+# Create directory for data protection keys
+RUN mkdir -p /app/keys && chown -R appuser:appuser /app/keys
+
+RUN apt-get update \
+  && apt-get install -y curl unzip ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && curl -fsSL https://bun.sh/install | bash \
+  && mv /root/.bun/bin/bun /usr/local/bin/bun \
+  && rm -rf /root/.bun
+
 COPY --from=build /app/publish .
+COPY ./script ./script
+
+# Set ownership to non-root user
+RUN chown -R appuser:appuser /app
+
+# Switch to non-root user
+USER appuser
 
 EXPOSE 8080
 
 ENV ASPNETCORE_ENVIRONMENT=Production
-ENV ASPNETCORE_URLS=http://+:8080
-
 ENTRYPOINT ["dotnet", "ExileplanetBlazor.dll"]
