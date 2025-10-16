@@ -23,9 +23,9 @@ RUN apt-get update \
 COPY --from=build /app/publish .
 
 # Copy script files and install dependencies
-COPY ./script/package.json ./script/bun.lockb* ./script/
+COPY ./script/package.json ./script/tsconfig.json ./script/
 WORKDIR /app/script
-RUN bun install --frozen-lockfile
+RUN bun install
 
 # Copy the rest of the script files
 COPY ./script .
