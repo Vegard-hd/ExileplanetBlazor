@@ -24,6 +24,43 @@
   <meta name="twitter:title" content="ExilePlanet — Featured Articles" />
   <meta name="twitter:description"
     content="Browse featured gaming content on ExilePlanet: news, reviews and guides curated for players." />
+  <meta name="robots" content="index, follow" />
+  <meta name="language" content="English" />
+
+  <!-- Schema.org JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@@context": "https://schema.org",
+    "@@type": "Organization",
+    "name": "ExilePlanet",
+    "url": "https://exileplanet.com",
+    "logo": "https://exileplanet.com/logo.png",
+    "description": "ExilePlanet is your ultimate destination for gaming news, reviews, and guides.",
+    "contactPoint": {
+      "@@type": "ContactPoint",
+      "contactType": "Customer Service",
+      "url": "https://exileplanet.com/contact"
+    }
+  }
+  </script>
+
+  <!-- WebSite Schema for site search -->
+  <script type="application/ld+json">
+  {
+    "@@context": "https://schema.org",
+    "@@type": "WebSite",
+    "name": "ExilePlanet",
+    "url": "https://exileplanet.com",
+    "potentialAction": {
+      "@@type": "SearchAction",
+      "target": {
+        "@@type": "EntryPoint",
+        "urlTemplate": "https://exileplanet.com/articles?tags={search_term_string}"
+      },
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
 </HeadContent>
 
 
@@ -37,11 +74,10 @@
       <MudItem xs="12" md="8">
         <MudText Typo="Typo.h2" Class="mb-2" role="heading" aria-level="1">Welcome to ExilePlanet</MudText>
         <MudText Typo="Typo.h6" Class="mb-4">Your ultimate destination for gaming news, reviews, and guides</MudText>
-        <MudNavLink Href="/Articles" aria-label="Navigate to articles page">
-          <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large">
-            Explore Articles
-          </MudButton>
-        </MudNavLink>
+        <MudButton Href="/articles" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large"
+          aria-label="Navigate to articles page">
+          Explore Articles
+        </MudButton>
       </MudItem>
       <MudItem xs="12" md="4" Class="text-center">
         <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Style="font-size: 8rem;"

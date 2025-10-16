@@ -22,14 +22,70 @@
     <HeadContent>
       <link rel="canonical" href="@($"https://exileplanet.com/details/{ArticleSlug}")" />
       <meta name="description" content="@(item.Post.Meta_Description)" />
+      <meta name="keywords" content="@(string.Join(",", item.Tags ?? Array.Empty<string>()))" />
       <meta property="og:title" content="@item.Post.Title" />
       <meta property="og:description" content="@(item.Post.Meta_Description)" />
       <meta property="og:image" content="@($"https://cms.exileplanet.com/assets/{item.Image}?key=webpthumb")" />
       <meta property="og:type" content="article" />
+      <meta property="article:published_time" content="@item.Published?.ToString("yyyy-MM-ddTHH:mm:ssZ")" />
+      <meta property="article:author" content="Vegard" />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content="@item.Post.Title" />
       <meta name="twitter:description" content="@(item.Post.Meta_Description)" />
       <meta name="twitter:image" content="@($"https://cms.exileplanet.com/assets/{item.Image}?key=webpthumb")" />
+      <meta name="robots" content="index, follow" />
+
+      <!-- Schema.org JSON-LD Article Schema -->
+      <script type="application/ld+json">
+          {
+            "@@context": "https://schema.org",
+            "@@type": "Article",
+            "headline": "@item.Post.Title",
+            "description": "@(item.Post.Meta_Description)",
+            "image": "@($"https://cms.exileplanet.com/assets/{item.Image}")",
+            "datePublished": "@item.Published?.ToString("yyyy-MM-ddTHH:mm:ssZ")",
+            "author": {
+              "@@type": "Person",
+              "name": "Vegard"
+            },
+            "publisher": {
+              "@@type": "Organization",
+              "name": "ExilePlanet",
+              "logo": {
+                "@@type": "ImageObject",
+                "url": "https://exileplanet.com/logo.png"
+              }
+            }
+          }
+          </script>
+
+      <!-- Breadcrumb Schema -->
+      <script type="application/ld+json">
+          {
+            "@@context": "https://schema.org",
+            "@@type": "BreadcrumbList",
+            "itemListElement": [
+              {
+                "@@type": "ListItem",
+                "position": 1,
+                "name": "Home",
+                "item": "https://exileplanet.com/"
+              },
+              {
+                "@@type": "ListItem",
+                "position": 2,
+                "name": "Articles",
+                "item": "https://exileplanet.com/articles"
+              },
+              {
+                "@@type": "ListItem",
+                "position": 3,
+                "name": "@item.Post.Title",
+                "item": "@($"https://exileplanet.com/details/{ArticleSlug}")"
+              }
+            ]
+          }
+          </script>
     </HeadContent>
 
     <div class="d-flex justify-center rounded">

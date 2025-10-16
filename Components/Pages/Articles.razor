@@ -19,9 +19,59 @@
 <PageTitle>ExilePlanet - Browse by Tag</PageTitle>
 
 <HeadContent>
-  <link rel="canonical" href="https://exileplanet.com/articles" />
+  <link rel="canonical" href="@GetCanonicalUrl()" />
+  <link rel="next" href="@GetNextPageUrl()" />
+  <link rel="prev" href="@GetPrevPageUrl()" />
+  <meta name="robots" content="@GetRobotsContent()" />
   <meta name="description"
     content="Browse all ExilePlanet articles, guides, and news by tag. Filter and discover content tailored to your interests." />
+  <meta property="og:title" content="ExilePlanet - Browse Articles by Tag" />
+  <meta property="og:description"
+    content="Discover gaming articles, reviews, and guides filtered by your interests. Browse by tag on ExilePlanet." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="@GetCanonicalUrl()" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="ExilePlanet - Browse Articles by Tag" />
+  <meta name="twitter:description"
+    content="Discover gaming articles, reviews, and guides filtered by your interests." />
+
+  <!-- Schema.org JSON-LD for CollectionPage -->
+  <script type="application/ld+json">
+  {
+    "@@context": "https://schema.org",
+    "@@type": "CollectionPage",
+    "name": "Browse Articles by Tag",
+    "description": "Browse all ExilePlanet articles, guides, and news by tag. Filter and discover content tailored to your interests.",
+    "url": "@GetCanonicalUrl()",
+    "mainEntity": {
+      "@@type": "ItemList",
+      "numberOfItems": "@totalPosts",
+      "url": "@GetCanonicalUrl()"
+    }
+  }
+  </script>
+
+  <!-- Breadcrumb Schema -->
+  <script type="application/ld+json">
+  {
+    "@@context": "https://schema.org",
+    "@@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://exileplanet.com/"
+      },
+      {
+        "@@type": "ListItem",
+        "position": 2,
+        "name": "Articles",
+        "item": "https://exileplanet.com/articles"
+      }
+    ]
+  }
+  </script>
 </HeadContent>
 
 <MudContainer MaxWidth="MaxWidth.Large" Class="mt-4 pb-5" Style="min-height: 100%">
@@ -322,5 +372,83 @@ Color.Dark
     selectedTags.Clear();
     currentPage = 1;
     UpdateUrlWithFilters();
+  }
+
+  // --- SEO Methods ---
+  private string GetCanonicalUrl()
+  {
+    var baseUrl = "https://exileplanet.com/articles";
+
+    // If no filters and on page 1, return base URL
+    if (!selectedTags.Any() && currentPage == 1)
+    {
+      return baseUrl;
+    }
+
+    // Build canonical URL with tags and page
+    var queryParams = new Dictionary<string, object?>
+    {
+      ["page"] = currentPage > 1 ? currentPage : null,
+      ["tags"] = selectedTags.Any() ? string.Join(",", selectedTags.OrderBy(t => t, StringComparer.OrdinalIgnoreCase)) : null
+    };
+
+    var uriWithParams = Navigation.GetUriWithQueryParameters(baseUrl, queryParams);
+    return uriWithParams;
+  }
+
+  private string? GetNextPageUrl()
+  {
+    // Only add rel=next if not on the last page
+    if (currentPage >= totalPages)
+    {
+      return null;
+    }
+
+    var nextPage = currentPage + 1;
+    var tagsString = selectedTags.Any()
+    ? string.Join(",", selectedTags.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))
+    : null;
+
+    var queryParams = new Dictionary<string, object?>
+    {
+      ["page"] = nextPage,
+      ["tags"] = tagsString
+    };
+
+    return Navigation.GetUriWithQueryParameters("https://exileplanet.com/articles", queryParams);
+  }
+
+  private string? GetPrevPageUrl()
+  {
+    // Only add rel=prev if not on page 1
+    if (currentPage <= 1)
+    {
+      return null;
+    }
+
+    var prevPage = currentPage - 1;
+    var tagsString = selectedTags.Any()
+    ? string.Join(",", selectedTags.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))
+    : null;
+
+    var queryParams = new Dictionary<string, object?>
+    {
+      ["page"] = prevPage > 1 ? prevPage : null,
+      ["tags"] = tagsString
+    };
+
+    return Navigation.GetUriWithQueryParameters("https://exileplanet.com/articles", queryParams);
+  }
+
+  private string GetRobotsContent()
+  {
+    // Allow indexing of main articles page and tag filters
+    // Only noindex heavy filter combinations or very deep pagination
+    if (currentPage > 5)
+    {
+      return "noindex, follow"; // Don't index pages beyond page 5
+    }
+
+    return "index, follow";
   }
 }

@@ -11,7 +11,45 @@
 @inject IDirectusClient DirectusClient
 
 
-<PageTitle>ExilePlanet - Browse most recent posts by Category</PageTitle>
+<PageTitle>ExilePlanet - @(Category ?? "All") Gaming Category</PageTitle>
+
+<HeadContent>
+  <link rel="canonical" href="https://exileplanet.com/category/@(Category ?? "none")" />
+  <meta name="description"
+    content="Explore all @Category gaming articles, guides, and reviews on ExilePlanet. Discover content tailored to this gaming category." />
+  <meta property="og:title" content="ExilePlanet - @Category Category" />
+  <meta property="og:description"
+    content="Explore all @Category gaming articles, guides, and reviews on ExilePlanet." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://exileplanet.com/category/@(Category ?? "none")" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="ExilePlanet - @Category Category" />
+  <meta name="twitter:description"
+    content="Explore all @Category gaming articles, guides, and reviews on ExilePlanet." />
+  <meta name="robots" content="index, follow" />
+
+  <!-- Breadcrumb Schema -->
+  <script type="application/ld+json">
+  {
+    "@@context": "https://schema.org",
+    "@@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://exileplanet.com/"
+      },
+      {
+        "@@type": "ListItem",
+        "position": 2,
+        "name": "@Category",
+        "item": "https://exileplanet.com/category/@(Category ?? "none")"
+      }
+    ]
+  }
+  </script>
+</HeadContent>
 
 
 <PostGrid Posts="posts" LoadingCardCount="6" />
