@@ -34,6 +34,8 @@ public sealed class MarkdownService
     // Allow picture/source elements for responsive images
     _sanitizer.AllowedTags.Add("picture");
     _sanitizer.AllowedTags.Add("source");
+    _sanitizer.AllowedTags.Add("figure");
+    _sanitizer.AllowedTags.Add("figcaption");
     _sanitizer.AllowedTags.Add("Mudcontainer");
   }
 
@@ -49,7 +51,7 @@ public sealed class MarkdownService
     return sanitize ? _sanitizer.Sanitize(html) : html;
   }
 
-  
+
 
   private static string TransformImages(string html)
   {
@@ -89,10 +91,10 @@ public sealed class MarkdownService
         var sizesAttr = " sizes=\"100vw\"";
 
         var picture =
-          $"<picture>" +
-          $"<source type=\"image/avif\" srcset=\"{avifUrl}\"{sizesAttr} />" +
-          $"<img ObjectPosition=\"center\" Heigth=\"100%\" Width=\"100%\" Elevation=\"30\" src=\"{fallbackUrl}\" Fluid=\"true\" Class=\"rounded-lg ma-4 \" alt=\"{EscapeHtml(altText)}\" loading=\"lazy\" decoding=\"async\" fetchpriority=\"low\"{widthAttr}{heightAttr} />" +
-          $"</picture>";
+          $"<picture class=\"article-image\">" +
+          $"<source type=\"image/avif\" srcset=\"{avifUrl}\" />" +
+          $"<img class=\"article-image__img\" src=\"{fallbackUrl}\" alt=\"{EscapeHtml(altText)}\" loading=\"lazy\" decoding=\"async\" fetchpriority=\"low\"{sizesAttr}{widthAttr}{heightAttr} />" +
+          "</picture>";
 
         return picture;
       }
@@ -105,6 +107,18 @@ public sealed class MarkdownService
         enhancedImg = enhancedImg.Replace(">", " loading=\"lazy\">");
       if (!Regex.IsMatch(enhancedImg, @"\bdecoding=", RegexOptions.IgnoreCase))
         enhancedImg = enhancedImg.Replace(">", " decoding=\"async\">");
+      if (!Regex.IsMatch(enhancedImg, @"\bclass=", RegexOptions.IgnoreCase))
+        enhancedImg = enhancedImg.Replace(">", " class=\"article-image__img\">");
+      else
+        enhancedImg = Regex.Replace(enhancedImg, @"class\s*=\s*""([^""]*)""", match =>
+        {
+          var classes = match.Groups[1].Value;
+          if (!Regex.IsMatch(classes, @"\barticle-image__img\b"))
+          {
+            classes = $"{classes} article-image__img".Trim();
+          }
+          return $"class=\"{classes}\"";
+        }, RegexOptions.IgnoreCase);
 
       // Ensure self-closing for XHTML - ish fragments
       if (!enhancedImg.EndsWith("/>"))

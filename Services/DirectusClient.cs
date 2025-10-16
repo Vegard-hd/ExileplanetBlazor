@@ -57,9 +57,13 @@ public record DirectusPost : DirectusCardPost
   public string Article { get; init; }
   public string Meta_Description { get; init; }
 
+  public string Username { get; set; }
+  public string UserPicture { get; set; }
   public DirectusPost(
     string id,
     string title,
+    string username,
+    string userpicture,
     string slug,
     string description,
     string article,
@@ -72,6 +76,8 @@ public record DirectusPost : DirectusCardPost
   {
     Id = id;
     Title = title;
+    Username = username;
+    UserPicture = userpicture;
     Slug = slug;
     Description = description;
     Article = article;
@@ -265,7 +271,7 @@ public sealed class DirectusClient : IDirectusClient
     if (!forceRefresh && _cache.TryGetValue(cacheKey, out IReadOnlyList<DirectusPost>? cached) && cached is not null)
       return cached;
 
-    string url = $"{_opt.BaseUrl}/items/{_opt.PostsCollection}?filter[Slug][_eq]={slug}&fields=id,Tags,Title,Article,Image,Category.Category,SEO,Description,Slug,date_created&limit=1";
+    string url = $"{_opt.BaseUrl}/items/{_opt.PostsCollection}?filter[Slug][_eq]={slug}&fields=id,Tags,Title,Article,Image,Category.Category,SEO,Description,Slug,date_created,user_created.first_name, user_created.avatar&limit=1";
 
     using var resp = await _http.GetAsync(url, ct);
 
@@ -300,6 +306,10 @@ public sealed class DirectusClient : IDirectusClient
 
         string Title = el.TryGetProperty("Title", out var t) ? t.GetString() ?? "" : "";
 
+        var Username = el.GetProperty("user_created").GetProperty("first_name").ToString();
+
+        var UserPicture = el.GetProperty("user_created").GetProperty("avatar").ToString();
+
         string Slug = el.TryGetProperty("Slug", out var s) ? s.GetString() ?? "" : "";
 
         string Description = el.TryGetProperty("Description", out var su) ? su.GetString() ?? "" : "";
@@ -331,7 +341,7 @@ public sealed class DirectusClient : IDirectusClient
         DateTime? PublishedAt = el.TryGetProperty("date_created", out var p) && p.ValueKind == JsonValueKind.String
             && DateTime.TryParse(p.GetString(), out var dt) ? dt : null;
 
-        list.Add(new DirectusPost(Id, Title, Slug, Description, Article, Category, Image, meta_description, [.. uniqueTags], PublishedAt));
+        list.Add(new DirectusPost(Id, Title, Username, UserPicture, Slug, Description, Article, Category, Image, meta_description, [.. uniqueTags], PublishedAt));
         _cache.Set(cacheKey, list, TimeSpan.FromMinutes(5));
       }
     }

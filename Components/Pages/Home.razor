@@ -68,25 +68,26 @@
 
 <MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
   @* Hero Section *@
-  <MudPaper Elevation="0" Class="pa-8 mb-6" role="banner" aria-label="Welcome banner"
+  <MudPaper Elevation="0" Class="hero-section mb-6" role="banner" aria-label="Welcome banner"
     Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
     <MudGrid Justify="Justify.Center">
       <MudItem xs="12" md="8">
-        <MudText Typo="Typo.h2" Class="mb-2" role="heading" aria-level="1">Welcome to ExilePlanet</MudText>
-        <MudText Typo="Typo.h6" Class="mb-4">Your ultimate destination for gaming news, reviews, and guides</MudText>
-        <MudButton Href="/articles" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large"
+        <MudText Typo="Typo.h2" Class="mb-2 hero-title" role="heading" aria-level="1">Welcome to ExilePlanet</MudText>
+        <MudText Typo="Typo.h6" Class="mb-4 hero-subtitle">Your ultimate destination for gaming news, reviews, and guides</MudText>
+        <MudButton Href="/articles" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large" Class="hero-cta"
           aria-label="Navigate to articles page">
           Explore Articles
         </MudButton>
       </MudItem>
       <MudItem xs="12" md="4" Class="text-center">
-        <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Style="font-size: 8rem;"
+        <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Class="hero-icon"
+          Style="font-size: 8rem;"
           aria-hidden="true" />
       </MudItem>
     </MudGrid>
   </MudPaper>
 
-  <MudText Typo="Typo.h4" Class="mb-4" role="heading" aria-level="2">Featured Articles</MudText>
+  <MudText Typo="Typo.h4" Class="mb-4 home-heading" role="heading" aria-level="2">Featured Articles</MudText>
 
 
 
@@ -94,12 +95,13 @@
 
   @* Categories Section *@
   <MudDivider Class="my-6" role="separator" aria-hidden="true" />
-  <MudText Typo="Typo.h4" Class="mb-8" role="heading" aria-level="2">Browse by Category</MudText>
-  <MudGrid role="navigation" aria-label="Category navigation">
+  <MudText Typo="Typo.h4" Class="mb-8 home-heading" role="heading" aria-level="2">Browse by Category</MudText>
+  <MudGrid role="navigation" aria-label="Category navigation" Class="category-grid">
     @foreach (var category in categories)
     {
-      <MudItem Class="pa-md-6" xs="6" md="2">
-        <MudButton Href="@($"/category/{category.Category}")" Size="Size.Large" Class="pa-md-6" Variant="Variant.Filled"
+      <MudItem Class="pa-2 pa-md-6" xs="6" md="2">
+        <MudButton Href="@($"/category/{category.Category}")" Size="Size.Large" Class="pa-md-6 category-button"
+          Variant="Variant.Filled"
           Color="Color.Surface" aria-label="@($"Browse {category.Name} category")">
           <MudText Style="white-space: nowrap;" Typo="Typo.h6">@category.Name</MudText>
         </MudButton>
@@ -115,6 +117,85 @@
 
 
 
+
+
+<style>
+  .hero-section {
+    padding: 3.5rem 3rem;
+    border-radius: 18px;
+  }
+
+  .hero-title {
+    letter-spacing: -0.5px;
+  }
+
+  .hero-subtitle {
+    max-width: 38rem;
+  }
+
+  .hero-icon {
+    transition: transform 0.2s ease;
+  }
+
+  .category-grid .mud-grid-item {
+    display: flex;
+  }
+
+  .category-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .home-heading {
+    letter-spacing: -0.25px;
+  }
+
+  @@media (max-width: 960px) {
+    .hero-section {
+      padding: 3rem 2.25rem;
+    }
+
+    .hero-icon {
+      font-size: 5.5rem !important;
+    }
+  }
+
+  @@media (max-width: 600px) {
+    .hero-section {
+      padding: 2.25rem 1.5rem;
+      text-align: center;
+    }
+
+    .hero-title {
+      font-size: 2rem;
+      line-height: 1.25;
+    }
+
+    .hero-subtitle {
+      font-size: 1.05rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-cta {
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .hero-icon {
+      font-size: 4rem !important;
+      margin-top: 1rem;
+    }
+
+    .home-heading {
+      font-size: 1.75rem;
+    }
+
+    .category-button {
+      padding: 0.85rem 0.75rem;
+      font-size: 1rem;
+    }
+  }
+</style>
 
 
 @code {

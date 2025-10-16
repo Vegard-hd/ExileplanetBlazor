@@ -37,55 +37,55 @@
 
       <!-- Schema.org JSON-LD Article Schema -->
       <script type="application/ld+json">
-          {
-            "@@context": "https://schema.org",
-            "@@type": "Article",
-            "headline": "@item.Post.Title",
-            "description": "@(item.Post.Meta_Description)",
-            "image": "@($"https://cms.exileplanet.com/assets/{item.Image}")",
-            "datePublished": "@item.Published?.ToString("yyyy-MM-ddTHH:mm:ssZ")",
-            "author": {
-              "@@type": "Person",
-              "name": "Vegard"
-            },
-            "publisher": {
-              "@@type": "Organization",
-              "name": "ExilePlanet",
-              "logo": {
-                "@@type": "ImageObject",
-                "url": "https://exileplanet.com/logo.png"
-              }
-            }
-          }
-          </script>
+                                                                                                                                                                                                                                                                      {
+                                                                                                                                                                                                                                                                        "@@context": "https://schema.org",
+                                                                                                                                                                                                                                                                        "@@type": "Article",
+                                                                                                                                                                                                                                                                        "headline": "@item.Post.Title",
+                                                                                                                                                                                                                                                                        "description": "@(item.Post.Meta_Description)",
+                                                                                                                                                                                                                                                                        "image": "@($"https://cms.exileplanet.com/assets/{item.Image}")",
+                                                                                                                                                                                                                                                                        "datePublished": "@item.Published?.ToString("yyyy-MM-ddTHH:mm:ssZ")",
+                                                                                                                                                                                                                                                                        "author": {
+                                                                                                                                                                                                                                                                          "@@type": "Person",
+                                                                                                                                                                                                                                                                          "name": "Vegard"
+                                                                                                                                                                                                                                                                        },
+                                                                                                                                                                                                                                                                        "publisher": {
+                                                                                                                                                                                                                                                                          "@@type": "Organization",
+                                                                                                                                                                                                                                                                          "name": "ExilePlanet",
+                                                                                                                                                                                                                                                                          "logo": {
+                                                                                                                                                                                                                                                                            "@@type": "ImageObject",
+                                                                                                                                                                                                                                                                            "url": "https://exileplanet.com/logo.png"
+                                                                                                                                                                                                                                                                          }
+                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                      }
+                                                                                                                                                                                                                                                                      </script>
 
       <!-- Breadcrumb Schema -->
       <script type="application/ld+json">
-          {
-            "@@context": "https://schema.org",
-            "@@type": "BreadcrumbList",
-            "itemListElement": [
-              {
-                "@@type": "ListItem",
-                "position": 1,
-                "name": "Home",
-                "item": "https://exileplanet.com/"
-              },
-              {
-                "@@type": "ListItem",
-                "position": 2,
-                "name": "Articles",
-                "item": "https://exileplanet.com/articles"
-              },
-              {
-                "@@type": "ListItem",
-                "position": 3,
-                "name": "@item.Post.Title",
-                "item": "@($"https://exileplanet.com/details/{ArticleSlug}")"
-              }
-            ]
-          }
-          </script>
+                                                                                                                                                                                                                                                                      {
+                                                                                                                                                                                                                                                                        "@@context": "https://schema.org",
+                                                                                                                                                                                                                                                                        "@@type": "BreadcrumbList",
+                                                                                                                                                                                                                                                                        "itemListElement": [
+                                                                                                                                                                                                                                                                          {
+                                                                                                                                                                                                                                                                            "@@type": "ListItem",
+                                                                                                                                                                                                                                                                            "position": 1,
+                                                                                                                                                                                                                                                                            "name": "Home",
+                                                                                                                                                                                                                                                                            "item": "https://exileplanet.com/"
+                                                                                                                                                                                                                                                                          },
+                                                                                                                                                                                                                                                                          {
+                                                                                                                                                                                                                                                                            "@@type": "ListItem",
+                                                                                                                                                                                                                                                                            "position": 2,
+                                                                                                                                                                                                                                                                            "name": "Articles",
+                                                                                                                                                                                                                                                                            "item": "https://exileplanet.com/articles"
+                                                                                                                                                                                                                                                                          },
+                                                                                                                                                                                                                                                                          {
+                                                                                                                                                                                                                                                                            "@@type": "ListItem",
+                                                                                                                                                                                                                                                                            "position": 3,
+                                                                                                                                                                                                                                                                            "name": "@item.Post.Title",
+                                                                                                                                                                                                                                                                            "item": "@($"https://exileplanet.com/details/{ArticleSlug}")"
+                                                                                                                                                                                                                                                                          }
+                                                                                                                                                                                                                                                                        ]
+                                                                                                                                                                                                                                                                      }
+                                                                                                                                                                                                                                                                      </script>
     </HeadContent>
 
     <div class="d-flex justify-center rounded">
@@ -102,16 +102,22 @@
 
     <MudContainer MaxWidth="MaxWidth.Large" Fixed="true">
 
-      <MudText Typo="Typo.h2" GutterBottom="true">@item.Post.Title</MudText>
+      <MudText Typo="Typo.h2" GutterBottom="true" Class="article-title">@item.Post.Title</MudText>
 
-      <MudPaper Elevation="0" Outlined="true" Class="px-3 py-2 mb-6 rounded">
-        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap">
+      <MudPaper Elevation="0" Outlined="true" Class="px-3 py-2 mb-6 rounded meta-panel">
+        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" Class="meta-info">
 
           <MudItem Class="d-flex align-center gap-4">
             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
               <MudIcon Icon="@Icons.Material.Filled.Person" Color="Color.Primary" Size="Size.Medium" />
-              <MudText Typo="Typo.body2" Class="text-muted">By vegard</MudText>
+              <MudText Typo="Typo.body2" Class="text-muted">@item.Post.Username</MudText>
             </MudStack>
+
+            <MudImage loading="lazy" Src="@($"https://cms.exileplanet.com/assets/{@item.Post.UserPicture}?key=avifthumb")"
+              FallbackSrc="@($"https://cms.exileplanet.com/assets/{@item.Post.UserPicture}?key=webpthumb")"
+              Alt="@($"{@item.Post.UserPicture} user avatar")" Class="rounded-circle border" Width="50" Height="50"
+              ObjectFit="ObjectFit.Cover" />
+
             <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
               <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Color="Color.Primary" Size="Size.Medium" />
               <MudText Typo="Typo.body2" Class="text-muted">@item.Published?.ToIsoDateString()</MudText>
@@ -125,9 +131,9 @@
 
 
           <MudDivider Vertical="false" Class="mx-2" />
-          <MudItem Class="d-inline-flex">
-            <MudIcon Class="me-5" Icon="@Icons.Material.Filled.Label" Color="Color.Primary" Size="Size.Large" />
-            <MudChipSet T="string" ReadOnly="true">
+          <MudItem Class="d-inline-flex meta-tags">
+            <MudIcon Class="me-5 tag-icon" Icon="@Icons.Material.Filled.Label" Color="Color.Primary" Size="Size.Large" />
+            <MudChipSet T="string" ReadOnly="true" Class="meta-chipset">
 
               @* Add more tags here if available *@
               @foreach (var tag in @item.Tags)
@@ -236,7 +242,8 @@ else
 
 
 
-  public List<(DirectusPost Post, string HtmlArticle, string Image, DateTime? Published, string[] Tags)> Rendered
+  public List<(DirectusPost Post, string HtmlArticle, string Image, DateTime? Published, string[] Tags)>
+  Rendered
   {
     get;
     private set;
