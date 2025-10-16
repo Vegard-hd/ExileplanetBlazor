@@ -104,60 +104,87 @@
 
       <MudText Typo="Typo.h2" GutterBottom="true" Class="article-title">@item.Post.Title</MudText>
 
-      <MudPaper Elevation="0" Outlined="true" Class="px-3 py-2 mb-6 rounded meta-panel">
-        <MudStack Row="true" Spacing="2" Wrap="Wrap.Wrap" Class="meta-info">
+      <MudPaper Elevation="0" Outlined="true" Class="meta-panel">
+        <MudStack Spacing="3" Class="meta-container">
+          
+          @* Author & Metadata Section *@
+          <MudStack Row="true" Spacing="3" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="meta-primary">
+            
+            @* Author Info with Avatar *@
+            <div class="author-section">
+              <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudAvatar Size="Size.Medium" Class="author-avatar">
+                  <MudImage 
+                    Src="@($"https://cms.exileplanet.com/assets/{@item.Post.UserPicture}?key=avifthumb")"
+                    FallbackSrc="@($"https://cms.exileplanet.com/assets/{@item.Post.UserPicture}?key=webpthumb")"
+                    Alt="@($"{@item.Post.Username} avatar")" 
+                    ObjectFit="ObjectFit.Cover" />
+                </MudAvatar>
+                <div class="author-details">
+                  <MudText Typo="Typo.caption" Class="author-label">Written by</MudText>
+                  <MudText Typo="Typo.body1" Class="author-name">@item.Post.Username</MudText>
+                </div>
+              </MudStack>
+            </div>
 
-          <MudItem Class="d-flex align-center gap-4">
-            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-              <MudIcon Icon="@Icons.Material.Filled.Person" Color="Color.Primary" Size="Size.Medium" />
-              <MudText Typo="Typo.body2" Class="text-muted">@item.Post.Username</MudText>
-            </MudStack>
+            @* Date Info *@
+            <div class="meta-item">
+              <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Color="Color.Primary" Size="Size.Small" />
+                <div>
+                  <MudText Typo="Typo.caption" Class="meta-label">Published</MudText>
+                  <MudText Typo="Typo.body2" Class="meta-value">@item.Published?.ToString("MMM dd, yyyy")</MudText>
+                </div>
+              </MudStack>
+            </div>
 
-            <MudImage loading="lazy" Src="@($"https://cms.exileplanet.com/assets/{@item.Post.UserPicture}?key=avifthumb")"
-              FallbackSrc="@($"https://cms.exileplanet.com/assets/{@item.Post.UserPicture}?key=webpthumb")"
-              Alt="@($"{@item.Post.UserPicture} user avatar")" Class="rounded-circle border" Width="50" Height="50"
-              ObjectFit="ObjectFit.Cover" />
+            @* Category Info *@
+            <div class="meta-item">
+              <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                <MudIcon Icon="@Icons.Material.Filled.Category" Color="Color.Primary" Size="Size.Small" />
+                <div>
+                  <MudText Typo="Typo.caption" Class="meta-label">Category</MudText>
+                  <MudText Typo="Typo.body2" Class="meta-value">@item.Post.Category</MudText>
+                </div>
+              </MudStack>
+            </div>
+          </MudStack>
 
-            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-              <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Color="Color.Primary" Size="Size.Medium" />
-              <MudText Typo="Typo.body2" Class="text-muted">@item.Published?.ToIsoDateString()</MudText>
-            </MudStack>
-            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-              <MudIcon Icon="@Icons.Material.Filled.Category" Color="Color.Primary" Size="Size.Medium" />
-              <MudText Typo="Typo.body2" Class="text-muted">@item.Post.Category</MudText>
-            </MudStack>
-          </MudItem>
+          @* Tags Section *@
+          <MudDivider Class="meta-divider" />
+          <div class="tags-section">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap">
+              <div class="tags-label-container">
+                <MudIcon Icon="@Icons.Material.Filled.Label" Color="Color.Primary" Size="Size.Small" Class="tags-icon" />
+                <MudText Typo="Typo.caption" Class="tags-label">Tags</MudText>
+              </div>
+              <MudChipSet T="string" ReadOnly="true" Class="meta-chipset">
 
-
-
-          <MudDivider Vertical="false" Class="mx-2" />
-          <MudItem Class="d-inline-flex meta-tags">
-            <MudIcon Class="me-5 tag-icon" Icon="@Icons.Material.Filled.Label" Color="Color.Primary" Size="Size.Large" />
-            <MudChipSet T="string" ReadOnly="true" Class="meta-chipset">
-
-              @* Add more tags here if available *@
-              @foreach (var tag in @item.Tags)
-              {
-
-
-                string[] arr = tag.Trim().Replace("\"", "").Replace("[", "").Replace("]", "").Split(",");
-                @for (int i = 0; i < arr.Length; i++)
+                @* Add more tags here if available *@
+                @foreach (var tag in @item.Tags)
                 {
-                  var thisTag = arr[i];
-                  var colors = new[] { Color.Primary, Color.Secondary, Color.Info, Color.Success, Color.Warning, Color.Error,
-                    Color.Dark };
-                  var color = colors[i];
-                  <MudChip T="string" aria-label="@($"tag-{thisTag}")" Href="@($"/articles?tags={thisTag}")" Color="@color"
-                    Target="_self" Variant="Variant.Outlined">
-                    @thisTag
-                  </MudChip>
+
+
+                  string[] arr = tag.Trim().Replace("\"", "").Replace("[", "").Replace("]", "").Split(",");
+                  @for (int i = 0; i < arr.Length; i++)
+                  {
+                    var thisTag = arr[i];
+                    var colors = new[] { Color.Primary, Color.Secondary, Color.Info, Color.Success, Color.Warning, Color.Error,
+                      Color.Dark };
+                    var color = colors[i];
+                    <MudChip T="string" aria-label="@($"tag-{thisTag}")" Href="@($"/articles?tags={thisTag}")" Color="@color"
+                      Target="_self" Variant="Variant.Outlined" Size="Size.Small">
+                      @thisTag
+                    </MudChip>
+                  }
+
+
+
                 }
+              </MudChipSet>
+            </MudStack>
+          </div>
 
-
-
-              }
-            </MudChipSet>
-          </MudItem>
         </MudStack>
       </MudPaper>
 
