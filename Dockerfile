@@ -33,8 +33,11 @@ COPY ./script .
 # Back to app directory
 WORKDIR /app
 
-# Create directory for data protection keys and set ownership
-RUN mkdir -p /app/keys && chown -R appuser:appuser /app
+# Create directory for data protection keys with correct permissions
+RUN mkdir -p /app/keys && chmod 700 /app/keys && chown -R appuser:appuser /app/keys
+
+# Ensure /app is owned by appuser
+RUN chown -R appuser:appuser /app
 
 # Switch to non-root user
 USER appuser
@@ -42,4 +45,7 @@ USER appuser
 EXPOSE 8080
 
 ENV ASPNETCORE_ENVIRONMENT=Production
+ENV ASPNETCORE_URLS=http://+:8080
+ENV DOTNET_EnableDiagnostics=0
+
 ENTRYPOINT ["dotnet", "ExileplanetBlazor.dll"]
