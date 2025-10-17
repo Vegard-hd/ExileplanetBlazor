@@ -39,14 +39,7 @@ builder.WebHost.UseSentry(options =>
 });
 
 
-// Disable host filtering for reverse proxy (Dokploy handles this)
-builder.WebHost.ConfigureKestrel(serverOptions =>
-{
-    serverOptions.AllowSynchronousIO = true;
 
-    // Add this configuration to listen on all interfaces
-    serverOptions.ListenAnyIP(8080);
-});
 
 
 // Configure Data Protection for containerized environments
