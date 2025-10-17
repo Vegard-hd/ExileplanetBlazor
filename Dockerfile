@@ -32,4 +32,7 @@ USER appuser
 EXPOSE 8080
 
 ENV ASPNETCORE_ENVIRONMENT=Production
+ENV ASPNETCORE_URLS=http://0.0.0.0:8080
+ENV Logging__Console__FormatterName=Simple
+
 ENTRYPOINT ["dotnet", "ExileplanetBlazor.dll"]

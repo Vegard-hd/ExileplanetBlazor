@@ -43,6 +43,9 @@ builder.WebHost.UseSentry(options =>
 builder.WebHost.ConfigureKestrel(serverOptions =>
 {
     serverOptions.AllowSynchronousIO = true;
+
+    // Add this configuration to listen on all interfaces
+    serverOptions.ListenAnyIP(8080);
 });
 
 
