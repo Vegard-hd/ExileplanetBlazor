@@ -10,7 +10,7 @@ WORKDIR /app
 # Create non-root user for security
 RUN groupadd -r appuser && useradd -r -g appuser appuser
 
-# Create directory for data protection keys
+# Create directory for data protection keys with correct permissions
 RUN mkdir -p /app/keys && chown -R appuser:appuser /app/keys
 
 RUN apt-get update \
@@ -28,6 +28,9 @@ RUN chown -R appuser:appuser /app
 
 # Switch to non-root user
 USER appuser
+
+# Declare volume for data protection keys
+VOLUME ["/app/keys"]
 
 EXPOSE 8080
 
