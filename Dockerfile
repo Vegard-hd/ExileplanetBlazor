@@ -20,13 +20,15 @@ RUN apt-get update \
   && mv /root/.bun/bin/bun /usr/local/bin/bun \
   && rm -rf /root/.bun
 
-COPY --from=build /app/publish .
-COPY ./script ./script
+# copy JS manifests and install sitemap deps
+COPY package.json bun.lockb* ./
+RUN bun install --production
 
-# Set ownership to non-root user
+COPY ./script ./script
+COPY --from=build /app/publish .
+
 RUN chown -R appuser:appuser /app
 
-# Switch to non-root user
 USER appuser
 
 # Declare volume for data protection keys
