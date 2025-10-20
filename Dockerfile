@@ -21,8 +21,9 @@ RUN apt-get update \
   && rm -rf /root/.bun
 
 # copy JS manifests and install sitemap deps
-COPY package.json bun.lockb* ./
-RUN bun install --production
+COPY script/package.json ./script/package.json
+COPY script/bun.lockb ./script/bun.lockb
+RUN bun install --production --cwd ./script
 
 COPY ./script ./script
 COPY --from=build /app/publish .
