@@ -1,43 +1,17 @@
-import {
-  createDirectus,
-  rest,
-  readItems,
-  staticToken,
-} from "./node_modules/@directus/sdk/dist/index";
-import { SitemapStream, streamToPromise, SitemapIndexStream } from "sitemap";
-import { gzipSync } from "zlib";
+import { createDirectus, rest, readItems, staticToken } from "@directus/sdk";
 import { config } from "dotenv";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, writeFile, stat } from "fs/promises";
+import { SitemapStream, streamToPromise } from "sitemap";
+import { gzipSync } from "zlib";
 import { dirname, resolve } from "path";
 import { fileURLToPath } from "url";
 
-config({ path: "../.env" });
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
-// Validate required environment variables
-const validateEnvVars = () => {
-  const errors: string[] = [];
+config({ path: resolve(__dirname, "../.env") });
 
-  if (!process.env.DIRECTUS_TOKEN) {
-    errors.push("DIRECTUS_TOKEN environment variable is required");
-  }
-
-  if (errors.length > 0) {
-    console.error("❌ Environment Configuration Errors:");
-    errors.forEach((error) => console.error(`   - ${error}`));
-    process.exit(1);
-  }
-};
-
-validateEnvVars();
-
-// Environment configuration
-const DIRECTUS_URL = process.env.DIRECTUS_URL ?? "https://cms.exileplanet.com";
-const DIRECTUS_TOKEN = process.env.DIRECTUS_TOKEN ?? "";
-const DIRECTUS_COLLECTION = process.env.DIRECTUS_COLLECTION ?? "Posts";
-const DIRECTUS_CATEGORIES = process.env.DIRECTUS_CATEGORIES ?? "Categories";
-const SITE_HOSTNAME = process.env.SITE_HOSTNAME ?? "https://exileplanet.com";
-const PAGE_SIZE = Number(process.env.DIRECTUS_PAGE_SIZE ?? "200");
-const CHANGEFREQ = (process.env.SITEMAP_CHANGEFREQ ?? "weekly") as
+type ChangeFrequency =
   | "always"
   | "hourly"
   | "daily"
@@ -45,50 +19,83 @@ const CHANGEFREQ = (process.env.SITEMAP_CHANGEFREQ ?? "weekly") as
   | "monthly"
   | "yearly"
   | "never";
-const PRIORITY = Number(process.env.SITEMAP_PRIORITY ?? "0.6");
-const MAX_RETRIES = Number(process.env.MAX_RETRIES ?? "3");
-const RETRY_DELAY_MS = Number(process.env.RETRY_DELAY_MS ?? "1000");
-const MAX_SITEMAP_SIZE = Number(process.env.MAX_SITEMAP_SIZE ?? "47000"); // 50KB - 3KB buffer
 
-// Logger utility for better debugging
-class Logger {
-  private prefix = "[Sitemap]";
-
-  info(message: string) {
-    console.log(`${this.prefix} ℹ️  ${new Date().toISOString()} - ${message}`);
-  }
-
-  success(message: string) {
-    console.log(`${this.prefix} ✅ ${new Date().toISOString()} - ${message}`);
-  }
-
-  warn(message: string) {
-    console.warn(`${this.prefix} ⚠️  ${new Date().toISOString()} - ${message}`);
-  }
-
-  error(message: string, error?: unknown) {
-    console.error(
-      `${this.prefix} ❌ ${new Date().toISOString()} - ${message}`,
-      error instanceof Error ? error.message : error
-    );
-  }
+interface StaticRouteInput {
+  url: string;
+  priority?: number;
+  changefreq?: ChangeFrequency;
+  filePath?: string;
 }
 
-const logger = new Logger();
+interface SitemapEntry {
+  url: string;
+  lastmod?: string;
+  changefreq?: ChangeFrequency;
+  priority?: number;
+}
 
-const parseStaticRoutes = (value?: string | null): SitemapEntry[] => {
-  const fallback: SitemapEntry[] = [
-    { url: "/", priority: 0.8, changefreq: CHANGEFREQ },
-    { url: "/articles", priority: 0.8, changefreq: CHANGEFREQ },
-  ];
+interface DirectusPostResponse {
+  Slug?: string | null;
+  date_created?: string | null;
+  date_updated?: string | null;
+}
 
+const DEFAULT_HOSTNAME = "https://exileplanet.com";
+const DEFAULT_COLLECTION = "Posts";
+const DEFAULT_CHANGEFREQ: ChangeFrequency = "weekly";
+const DEFAULT_PRIORITY = 0.6;
+
+const DIRECTUS_URL = process.env.DIRECTUS_URL ?? "https://cms.exileplanet.com";
+const DIRECTUS_COLLECTION =
+  process.env.DIRECTUS_COLLECTION ?? DEFAULT_COLLECTION;
+const SITE_HOSTNAME = (process.env.SITE_HOSTNAME ?? DEFAULT_HOSTNAME).replace(
+  /\/+$|^\s+|\s+$/gu,
+  ""
+);
+const PAGE_SIZE = Math.min(
+  Math.max(
+    Number.parseInt(process.env.DIRECTUS_PAGE_SIZE ?? "200", 10) || 200,
+    1
+  ),
+  500
+);
+const CHANGEFREQ =
+  (process.env.SITEMAP_CHANGEFREQ as ChangeFrequency) ?? DEFAULT_CHANGEFREQ;
+const PRIORITY = Number.parseFloat(
+  process.env.SITEMAP_PRIORITY ?? `${DEFAULT_PRIORITY}`
+);
+
+const STATIC_PAGE_FILES: StaticRouteInput[] = [
+  { url: "/", priority: 1, changefreq: "daily" },
+  { url: "/articles", priority: 0.8, changefreq: "daily" },
+  {
+    url: "/about",
+    priority: 0.7,
+    changefreq: "monthly",
+    filePath: resolve(__dirname, "../Components/Pages/About.razor"),
+  },
+  {
+    url: "/contact",
+    priority: 0.7,
+    changefreq: "monthly",
+    filePath: resolve(__dirname, "../Components/Pages/Contact.razor"),
+  },
+  {
+    url: "/privacy-policy",
+    priority: 0.6,
+    changefreq: "monthly",
+    filePath: resolve(__dirname, "../Components/Pages/PrivacyPolicy.razor"),
+  },
+];
+
+const parseStaticRoutes = (value?: string | null): StaticRouteInput[] => {
   if (!value) {
-    return fallback;
+    return [];
   }
 
   const trimmed = value.trim();
   if (!trimmed) {
-    return fallback;
+    return [];
   }
 
   try {
@@ -98,378 +105,269 @@ const parseStaticRoutes = (value?: string | null): SitemapEntry[] => {
       >;
       return parsed
         .map((entry) => (typeof entry === "string" ? { url: entry } : entry))
-        .map((entry) => ({
+        .map<StaticRouteInput>((entry) => ({
           url:
             typeof entry === "string"
               ? entry
-              : (entry.loc as string) ?? (entry.url as string) ?? "",
+              : (entry.loc as string | undefined) ??
+                (entry.url as string | undefined) ??
+                "",
           changefreq:
             typeof entry === "string"
-              ? CHANGEFREQ
-              : (entry.changefreq as typeof CHANGEFREQ | undefined),
+              ? undefined
+              : (entry.changefreq as ChangeFrequency | undefined),
           priority:
             typeof entry === "string"
               ? undefined
-              : Number(entry.priority) ?? undefined,
-          lastmod:
-            typeof entry === "string"
-              ? undefined
-              : (entry.lastmod as string | undefined),
+              : (entry.priority as number | undefined),
         }))
         .filter((entry) => !!entry.url);
     }
 
     if (trimmed.startsWith("{")) {
       const single = JSON.parse(trimmed) as Record<string, unknown>;
-      const url = (single.loc as string) ?? (single.url as string) ?? "";
+      const url =
+        (single.loc as string | undefined) ??
+        (single.url as string | undefined);
       if (!url) {
-        return fallback;
+        return [];
       }
       return [
         {
           url,
-          changefreq: single.changefreq as typeof CHANGEFREQ | undefined,
-          priority: Number(single.priority) ?? undefined,
-          lastmod: single.lastmod as string | undefined,
+          changefreq: single.changefreq as ChangeFrequency | undefined,
+          priority: single.priority as number | undefined,
         },
       ];
     }
   } catch (error) {
     console.warn(
-      "Failed to parse SITEMAP_STATIC_URLS as JSON. Falling back to CSV.",
+      "Failed to parse SITEMAP_STATIC_URLS. Falling back to CSV list.",
       error
     );
   }
 
-  const entries = trimmed
+  return trimmed
     .split(",")
     .map((route) => route.trim())
     .filter(Boolean)
-    .map((url) => ({ url }));
-
-  return entries.length ? entries : fallback;
+    .map<StaticRouteInput>((url) => ({ url }));
 };
 
-const STATIC_ROUTES = parseStaticRoutes(process.env.SITEMAP_STATIC_URLS);
+const ENV_STATIC_ROUTES = parseStaticRoutes(process.env.SITEMAP_STATIC_URLS);
 
-interface DirectusPostResponse {
-  Slug?: string | null;
-  date_created?: string | null;
-  date_updated?: string | null;
-  status?: string | null;
-}
+const normaliseRoute = (route: string): string => {
+  if (!route) {
+    throw new Error("Empty route provided.");
+  }
+  if (route.startsWith("http://") || route.startsWith("https://")) {
+    return route;
+  }
+  return route.startsWith("/") ? route : `/${route}`;
+};
 
-interface DirectusCategoryResponse {
-  Category?: string | null;
-  date_created?: string | null;
-  date_updated?: string | null;
-}
+const toIsoString = (value?: string | null): string | undefined => {
+  if (!value) {
+    return undefined;
+  }
+  const date = new Date(value);
+  // Skip invalid dates silently to keep sitemap clean.
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+};
 
-interface SitemapEntry {
-  url: string;
-  lastmod?: string;
-  changefreq?: typeof CHANGEFREQ;
-  priority?: number;
-}
+const clampPriority = (value: number | undefined): number | undefined => {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return undefined;
+  }
+  return Math.min(Math.max(value, 0), 1);
+};
 
-// Retry mechanism with exponential backoff
-async function retryAsync<T>(
-  operation: () => Promise<T>,
-  operationName: string,
-  maxRetries: number = MAX_RETRIES,
-  delayMs: number = RETRY_DELAY_MS
-): Promise<T> {
-  let lastError: unknown;
+const getFileLastModified = async (
+  filePath?: string
+): Promise<string | undefined> => {
+  if (!filePath) {
+    return undefined;
+  }
+  try {
+    const info = await stat(filePath);
+    return info.mtime.toISOString();
+  } catch (error) {
+    console.warn(`Could not read last modified date for ${filePath}:`, error);
+    return undefined;
+  }
+};
 
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      logger.info(`${operationName} (attempt ${attempt}/${maxRetries})`);
-      return await operation();
-    } catch (error) {
-      lastError = error;
-      if (attempt < maxRetries) {
-        const delay = delayMs * Math.pow(2, attempt - 1); // Exponential backoff
-        logger.warn(
-          `${operationName} failed (attempt ${attempt}/${maxRetries}). Retrying in ${delay}ms...`
-        );
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      }
-    }
+const buildStaticEntries = async (): Promise<SitemapEntry[]> => {
+  const combined = new Map<string, StaticRouteInput>();
+
+  for (const entry of [...STATIC_PAGE_FILES, ...ENV_STATIC_ROUTES]) {
+    const key = normaliseRoute(entry.url);
+    const existing = combined.get(key);
+    combined.set(key, {
+      url: key,
+      priority: entry.priority ?? existing?.priority,
+      changefreq: entry.changefreq ?? existing?.changefreq,
+      filePath: entry.filePath ?? existing?.filePath,
+    });
   }
 
-  throw new Error(
-    `${operationName} failed after ${maxRetries} attempts: ${
-      lastError instanceof Error ? lastError.message : String(lastError)
-    }`
+  const routes = Array.from(combined.values());
+  const timestamps = await Promise.all(
+    routes.map((entry) => getFileLastModified(entry.filePath))
   );
-}
+
+  return routes.map((entry, index) => ({
+    url: entry.url,
+    changefreq: entry.changefreq ?? CHANGEFREQ,
+    priority: clampPriority(entry.priority) ?? clampPriority(PRIORITY),
+    lastmod: timestamps[index],
+  }));
+};
 
 class DirectusService {
   private readonly directusToken: string;
-  private readonly directus;
+  private readonly client;
+  private readonly pageSize: number;
+  private readonly priority: number;
 
   constructor() {
     this.directusToken = process.env.DIRECTUS_TOKEN ?? "";
     if (!this.directusToken) {
-      throw new Error("Directus API token must be provided");
+      throw new Error("DIRECTUS_TOKEN is required to generate the sitemap.");
     }
 
-    this.directus = createDirectus(DIRECTUS_URL)
+    this.client = createDirectus(DIRECTUS_URL)
       .with(staticToken(this.directusToken))
       .with(rest());
+    this.pageSize = PAGE_SIZE;
+    this.priority = clampPriority(PRIORITY) ?? DEFAULT_PRIORITY;
   }
 
-  private normaliseRoute(route: string): string {
-    if (route.startsWith("http://") || route.startsWith("https://")) {
-      return route;
-    }
-    return route.startsWith("/") ? route : `/${route}`;
-  }
-
-  private toIsoString(value?: string | null): string | undefined {
-    if (!value) {
-      return undefined;
-    }
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-      return undefined;
-    }
-    return date.toISOString();
-  }
-
-  private get priority(): number {
-    if (!Number.isFinite(PRIORITY)) {
-      return 0.6;
-    }
-    return Math.min(Math.max(PRIORITY, 0), 1);
-  }
-
-  private get pageSize(): number {
-    if (Number.isFinite(PAGE_SIZE) && PAGE_SIZE > 0) {
-      return Math.min(Math.floor(PAGE_SIZE), 500);
-    }
-    return 200;
-  }
-
-  async fetchPublishedPostEntries(): Promise<SitemapEntry[]> {
-    const entries: SitemapEntry[] = [];
+  private async *iteratePublishedPosts(): AsyncGenerator<SitemapEntry> {
     let offset = 0;
-    const limit = this.pageSize;
 
-    return retryAsync(async () => {
-      while (true) {
-        const items = (await this.directus.request(
-          readItems(DIRECTUS_COLLECTION, {
-            filter: { status: { _eq: "published" } },
-            sort: ["-date_created"],
-            fields: ["Slug", "date_created", "date_updated"],
-            limit,
-            offset,
-          })
-        )) as DirectusPostResponse[];
-
-        if (!Array.isArray(items) || items.length === 0) {
-          break;
-        }
-
-        for (const item of items) {
-          const slug = item.Slug ?? undefined;
-          if (!slug) {
-            logger.warn("Skipping post item without slug");
-            continue;
-          }
-
-          const lastModified =
-            this.toIsoString(item.date_updated) ??
-            this.toIsoString(item.date_created);
-
-          entries.push({
-            url: `/details/${slug}`,
-            lastmod: lastModified,
-            changefreq: CHANGEFREQ,
-            priority: this.priority,
-          });
-        }
-
-        offset += items.length;
-        if (items.length < limit) {
-          break;
-        }
-      }
-
-      logger.success(`Fetched ${entries.length} published posts`);
-      return entries;
-    }, "Fetch published posts");
-  }
-
-  async fetchCategoryEntries(): Promise<SitemapEntry[]> {
-    const entries: SitemapEntry[] = [];
-
-    return retryAsync(async () => {
-      const categories = (await this.directus.request(
-        readItems(DIRECTUS_CATEGORIES, {
-          fields: ["Category", "date_created", "date_updated"],
+    while (true) {
+      const items = (await this.client.request(
+        readItems(DIRECTUS_COLLECTION, {
+          filter: { status: { _eq: "published" } },
+          sort: ["-date_updated", "-date_created"],
+          fields: ["Slug", "date_created", "date_updated"],
+          limit: this.pageSize,
+          offset,
         })
-      )) as DirectusCategoryResponse[];
+      )) as DirectusPostResponse[];
 
-      if (!Array.isArray(categories)) {
-        logger.warn(
-          "Categories response was not an array, skipping categories"
-        );
-        return entries;
+      if (!Array.isArray(items) || items.length === 0) {
+        return;
       }
 
-      for (const category of categories) {
-        const categorySlug = category.Category ?? undefined;
-        if (!categorySlug) {
-          logger.warn("Skipping category without slug");
+      for (const item of items) {
+        const slug = item.Slug ?? undefined;
+        if (!slug) {
+          console.warn("Skipping Directus item without a slug", item);
           continue;
         }
 
-        const lastModified =
-          this.toIsoString(category.date_updated) ??
-          this.toIsoString(category.date_created);
-
-        entries.push({
-          url: `/category/${categorySlug}`,
-          lastmod: lastModified,
-          changefreq: "weekly",
-          priority: 0.7,
-        });
+        yield {
+          url: normaliseRoute(`/details/${slug}`),
+          lastmod:
+            toIsoString(item.date_updated) ?? toIsoString(item.date_created),
+          changefreq: CHANGEFREQ,
+          priority: this.priority,
+        };
       }
 
-      logger.success(`Fetched ${entries.length} categories`);
-      return entries;
-    }, "Fetch categories");
+      offset += items.length;
+      if (items.length < this.pageSize) {
+        return;
+      }
+    }
   }
 
-  async generateSitemap(entries: SitemapEntry[]): Promise<Buffer> {
-    if (!entries.length) {
-      throw new Error("No sitemap entries were generated.");
+  async getPostEntries(): Promise<SitemapEntry[]> {
+    const entries: SitemapEntry[] = [];
+    for await (const entry of this.iteratePublishedPosts()) {
+      entries.push(entry);
     }
+    return entries;
+  }
+}
 
-    return new Promise((resolve, reject) => {
-      const sitemapStream = new SitemapStream({
-        hostname: SITE_HOSTNAME.replace(/\/+$/u, ""),
-      });
+const buildSitemapBuffer = async (
+  entries: Iterable<SitemapEntry>
+): Promise<Buffer> => {
+  const stream = new SitemapStream({ hostname: SITE_HOSTNAME });
+  for (const entry of entries) {
+    stream.write(entry);
+  }
+  stream.end();
+  const raw = await streamToPromise(stream);
+  return Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+};
 
-      sitemapStream.on("error", reject);
+const bufferToUint8Array = (buffer: Buffer): Uint8Array =>
+  new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
 
-      for (const entry of entries) {
-        sitemapStream.write({
-          url: entry.url,
-          changefreq: entry.changefreq,
-          priority: entry.priority,
-          lastmod: entry.lastmod,
-        });
-      }
+const persistSitemap = async (sitemapBuffer: Buffer) => {
+  const outputDir = resolve(__dirname, "../wwwroot");
+  await mkdir(outputDir, { recursive: true });
 
-      sitemapStream.end();
+  const sitemapPath = resolve(outputDir, "sitemap.xml");
+  const compressedPath = `${sitemapPath}.gz`;
 
-      streamToPromise(sitemapStream)
-        .then((buffer) => {
-          const result = Buffer.isBuffer(buffer)
-            ? buffer
-            : Buffer.from(buffer as any);
-          resolve(result);
-        })
-        .catch(reject);
+  await writeFile(sitemapPath, bufferToUint8Array(sitemapBuffer));
+  const gzBuffer = gzipSync(bufferToUint8Array(sitemapBuffer));
+  await writeFile(compressedPath, bufferToUint8Array(gzBuffer));
+
+  console.info(`Sitemap written to ${sitemapPath}`);
+  console.info(`Sitemap (gzip) written to ${compressedPath}`);
+};
+
+const mergeEntries = (entries: SitemapEntry[]): SitemapEntry[] => {
+  const map = new Map<string, SitemapEntry>();
+
+  for (const entry of entries) {
+    const key = normaliseRoute(entry.url);
+    const existing = map.get(key);
+    map.set(key, {
+      url: key,
+      changefreq: entry.changefreq ?? existing?.changefreq,
+      priority:
+        clampPriority(entry.priority ?? existing?.priority ?? PRIORITY) ??
+        DEFAULT_PRIORITY,
+      lastmod: entry.lastmod ?? existing?.lastmod,
     });
   }
 
-  async persistSitemap(
-    sitemapBuffer: Buffer,
-    filename: string = "sitemap.xml"
-  ) {
-    const currentDir = dirname(fileURLToPath(import.meta.url));
-    const outputDir = resolve(currentDir, "../wwwroot");
-    await mkdir(outputDir, { recursive: true });
+  return Array.from(map.values());
+};
 
-    const sitemapPath = resolve(outputDir, filename);
-    const compressedPath = `${sitemapPath}.gz`;
+const main = async () => {
+  console.info("Starting sitemap generation...");
 
-    // Use Uint8Array for Bun compatibility
-    const uint8Buffer = new Uint8Array(sitemapBuffer);
-    const compressedBuffer = gzipSync(uint8Buffer as any);
-    const uint8Compressed = new Uint8Array(compressedBuffer);
+  const [staticEntries, directusService] = await Promise.all([
+    buildStaticEntries(),
+    Promise.resolve(new DirectusService()),
+  ]);
 
-    await writeFile(sitemapPath, uint8Buffer);
-    await writeFile(compressedPath, uint8Compressed);
+  const postEntries = await directusService.getPostEntries();
+  const allEntries = mergeEntries([...staticEntries, ...postEntries]);
 
-    const sizeKb = (sitemapBuffer.length / 1024).toFixed(2);
-    logger.success(`Sitemap (${sizeKb}KB) written to ${sitemapPath}`);
-    logger.success(`Compressed sitemap written to ${compressedPath}`);
-
-    return sitemapBuffer.length;
+  if (allEntries.length === 0) {
+    throw new Error("No entries generated for the sitemap.");
   }
 
-  validateSitemapSize(buffer: Buffer): boolean {
-    const sizeKb = buffer.length / 1024;
-    if (buffer.length > MAX_SITEMAP_SIZE) {
-      logger.warn(
-        `Sitemap size (${sizeKb.toFixed(2)}KB) exceeds max (${(
-          MAX_SITEMAP_SIZE / 1024
-        ).toFixed(2)}KB). Consider splitting.`
-      );
-      return false;
-    }
-    return true;
-  }
+  const sitemapBuffer = await buildSitemapBuffer(allEntries);
+  await persistSitemap(sitemapBuffer);
 
-  async createSitemap() {
-    const staticEntries: SitemapEntry[] = STATIC_ROUTES.map((entry) => ({
-      url: this.normaliseRoute(entry.url),
-      changefreq: entry.changefreq ?? CHANGEFREQ,
-      priority: entry.priority ?? this.priority,
-      lastmod: entry.lastmod,
-    }));
-
-    logger.info(`Loaded ${staticEntries.length} static routes`);
-
-    const postEntries = await this.fetchPublishedPostEntries();
-    const categoryEntries = await this.fetchCategoryEntries();
-
-    const dedupedEntries = new Map<string, SitemapEntry>();
-
-    const upsertEntry = (entry: SitemapEntry) => {
-      const existing = dedupedEntries.get(entry.url);
-      dedupedEntries.set(entry.url, {
-        url: entry.url,
-        lastmod: entry.lastmod ?? existing?.lastmod,
-        changefreq: entry.changefreq ?? existing?.changefreq,
-        priority: entry.priority ?? existing?.priority,
-      });
-    };
-
-    [...staticEntries, ...categoryEntries, ...postEntries].forEach(upsertEntry);
-
-    const allEntries = Array.from(dedupedEntries.values());
-
-    logger.info(`Total entries to include: ${allEntries.length}`);
-
-    const sitemapBuffer = await this.generateSitemap(allEntries);
-    this.validateSitemapSize(sitemapBuffer);
-    await this.persistSitemap(sitemapBuffer, "sitemap.xml");
-
-    return {
-      totalEntries: allEntries.length,
-      posts: postEntries.length,
-      categories: categoryEntries.length,
-      static: staticEntries.length,
-      sizeKb: (sitemapBuffer.length / 1024).toFixed(2),
-    };
-  }
-}
-
-try {
-  const directusService = new DirectusService();
-  const summary = await directusService.createSitemap();
   console.info(
-    `Sitemap generation complete: ${summary.totalEntries} entries (${summary.posts} posts / ${summary.static} static)`
+    `Sitemap generation complete: ${allEntries.length} entries (${postEntries.length} posts / ${staticEntries.length} static)`
   );
-  process.exit(0);
-} catch (error) {
-  console.error("Failed to generate sitemap:", error);
-  process.exit(1);
-}
+};
+
+main()
+  .then(() => process.exit(0))
+  .catch((error) => {
+    console.error("Failed to generate sitemap:", error);
+    process.exit(1);
+  });
