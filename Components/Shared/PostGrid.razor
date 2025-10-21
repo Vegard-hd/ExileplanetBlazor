@@ -6,7 +6,11 @@
     @foreach (var post in Posts)
     {
       <MudItem xs="12" sm="6" md="4">
-        <MudCard Elevation="2" Class="mb-4 h-100 d-flex flex-column">
+        <MudCard Elevation="2" Class="mb-4 h-100 d-flex flex-column clickable-card"
+          onclick="@(() => NavigationManager.NavigateTo($"/details/{post.Slug}"))" role="link" tabindex="0"
+          onkeydown="@((KeyboardEventArgs e) => { if (e.Key == "Enter" || e.Key == " ") NavigationManager.NavigateTo($"/details/{post.Slug}"); })"
+          title="@($"Read {post.Title}")" aria-label="@($"Read article: {post.Title}")">
+
           <MudImage loading="lazy" ObjectFit="ObjectFit.Cover"
             Src="@($"https://cms.exileplanet.com/assets/{post.Image}?key=avifthumb")"
             FallbackSrc="@($"https://cms.exileplanet.com/assets/{post.Image}?key=webpthumb")"
@@ -23,17 +27,7 @@
             </MudText>
           </MudCardContent>
 
-          <MudSpacer />
 
-          <MudCardActions>
-            <MudButton Class="pa-3 ma-2" Size="Size.Medium" Href="@($"/details/{post.Slug}")"
-              Title="@($"Read more about {post.Title}")" Variant="Variant.Filled" Color="Color.Secondary"
-              aria-label="@($"Read full article: {post.Title}")">
-              Read More
-            </MudButton>
-
-          </MudCardActions>
-          <MudSpacer />
         </MudCard>
       </MudItem>
     }
@@ -57,7 +51,32 @@
   }
 </MudGrid>
 
+<style>
+  .clickable-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    user-select: none;
+  }
+
+  .clickable-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    transform: translateY(-1px);
+  }
+
+  .clickable-card:focus {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+  }
+
+  .clickable-card:active {
+    transform: translateY(-2px);
+  }
+</style>
+
+
 @code {
   [Parameter] public IReadOnlyList<DirectusCardPost>? Posts { get; set; }
   [Parameter] public int LoadingCardCount { get; set; } = 6;
+
+  [Inject] private NavigationManager NavigationManager { get; set; } = null!;
 }

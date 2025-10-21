@@ -80,8 +80,6 @@ if (builder.Environment.IsProduction())
         options.IncludeSubDomains = true;
         options.MaxAge = TimeSpan.FromDays(365);
     });
-}
-
 // Configure forwarded headers for reverse proxy
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -90,6 +88,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 
 });
+}
+
 
 builder.Services.AddMudServices();
 
@@ -158,6 +158,7 @@ else
     // Development-only: More verbose error pages
     app.UseDeveloperExceptionPage();
     app.UseHttpsRedirection(); // Only redirect in development
+    app.UseResponseCompression();
 }
 
 
@@ -175,7 +176,6 @@ app.MapGet("/sentry-test", () =>
     throw new Exception("This is a test error for Sentry!");
 });
 
-app.UseResponseCompression();
 
 app.MapStaticAssets();
 
