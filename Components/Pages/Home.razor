@@ -7,25 +7,32 @@
 @inject IDirectusClient DirectusClient
 @using shared
 
-<PageTitle>ExilePlanet - Gaming News, Reviews & Guides</PageTitle>
+<PageTitle>ExilePlanet - Gaming News, Reviews & Guides | Latest Articles</PageTitle>
 
 
 <HeadContent>
   <link rel="canonical" href="https://exileplanet.com/" />
   <meta name="description"
-    content="ExilePlanet — Featured gaming articles, reviews and guides. Stay up to date with the latest news, in-depth reviews and helpful guides for gamers." />
-  <meta property="og:title" content="ExilePlanet — Featured Articles" />
+    content="ExilePlanet — Your ultimate destination for gaming news, reviews, and guides. Stay updated with the latest gaming content, in-depth analysis, and expert guides for gamers." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta property="og:title" content="ExilePlanet - Gaming News, Reviews & Guides" />
   <meta property="og:description"
-    content="Browse featured gaming content on ExilePlanet: news, reviews and guides curated for players." />
+    content="Discover featured gaming content on ExilePlanet: latest news, reviews and guides curated for players." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="ExilePlanet" />
   <meta property="og:url" content="https://exileplanet.com/" />
+  <meta property="og:image" content="https://exileplanet.com/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="ExilePlanet — Featured Articles" />
+  <meta name="twitter:title" content="ExilePlanet - Gaming News, Reviews & Guides" />
   <meta name="twitter:description"
-    content="Browse featured gaming content on ExilePlanet: news, reviews and guides curated for players." />
-  <meta name="robots" content="index, follow" />
+    content="Discover featured gaming content on ExilePlanet: latest news, reviews and guides curated for players." />
+  <meta name="twitter:image" content="https://exileplanet.com/og-image.jpg" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
   <meta name="language" content="English" />
+  <meta name="author" content="ExilePlanet" />
+  <meta name="keywords" content="gaming news, game reviews, gaming guides, esports, game releases" />
 
   <!-- Schema.org JSON-LD Structured Data -->
   <script type="application/ld+json">
@@ -36,6 +43,7 @@
     "url": "https://exileplanet.com",
     "logo": "https://exileplanet.com/logo.png",
     "description": "ExilePlanet is your ultimate destination for gaming news, reviews, and guides.",
+    "sameAs": ["https://twitter.com/exileplanet"],
     "contactPoint": {
       "@@type": "ContactPoint",
       "contactType": "Customer Service",
@@ -61,6 +69,22 @@
     }
   }
   </script>
+
+  <!-- BreadcrumbList Schema -->
+  <script type="application/ld+json">
+  {
+    "@@context": "https://schema.org",
+    "@@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://exileplanet.com"
+      }
+    ]
+  }
+  </script>
 </HeadContent>
 
 
@@ -68,49 +92,52 @@
 
 <MudContainer MaxWidth="MaxWidth.False" Class="pa-0">
   @* Hero Section *@
-  <MudPaper Elevation="0" Class="hero-section mb-6" role="banner" aria-label="Welcome banner"
+  <MudPaper Elevation="0" Class="hero-section mb-6" role="banner" aria-label="ExilePlanet welcome banner"
     Style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
     <MudGrid Justify="Justify.Center">
       <MudItem xs="12" md="8">
-        <MudText Typo="Typo.h2" Class="mb-2 hero-title" role="heading" aria-level="1">Welcome to ExilePlanet</MudText>
-        <MudText Typo="Typo.h6" Class="mb-4 hero-subtitle">Your ultimate destination for gaming news, reviews, and guides</MudText>
+        <MudText Typo="Typo.h1" Class="mb-2 hero-title" role="heading" aria-level="1">Welcome to ExilePlanet</MudText>
+        <MudText Typo="Typo.subtitle1" Class="mb-4 hero-subtitle">Your ultimate destination for gaming news, reviews,
+          and guides</MudText>
         <MudButton Href="/articles" Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Large" Class="hero-cta"
-          aria-label="Navigate to articles page">
-          Explore Articles
+          aria-label="Navigate to all gaming articles" title="Browse all gaming articles">
+          Explore All Articles
         </MudButton>
       </MudItem>
       <MudItem xs="12" md="4" Class="text-center">
         <MudIcon Icon="@Icons.Material.Filled.SportsEsports" Size="Size.Large" Class="hero-icon"
-          Style="font-size: 8rem;"
-          aria-hidden="true" />
+          Style="font-size: 8rem;" aria-hidden="true" />
       </MudItem>
     </MudGrid>
   </MudPaper>
 
-  <MudText Typo="Typo.h4" Class="mb-4 home-heading" role="heading" aria-level="2">Featured Articles</MudText>
+  <section aria-labelledby="featured-articles-heading">
+    <MudText id="featured-articles-heading" Typo="Typo.h2" Class="mb-4 home-heading" role="heading" aria-level="2">
+      Featured Gaming Articles</MudText>
+    <MudText Typo="Typo.body2" Class="mb-6 section-description">Discover our latest gaming content, reviews and insights
+    </MudText>
 
-
-
-  <PostGrid Posts="posts" LoadingCardCount="6" />
+    <PostGrid Posts="posts" LoadingCardCount="6" />
+  </section>
 
   @* Categories Section *@
   <MudDivider Class="my-6" role="separator" aria-hidden="true" />
-  <MudText Typo="Typo.h4" Class="mb-8 home-heading" role="heading" aria-level="2">Browse by Category</MudText>
-  <MudGrid role="navigation" aria-label="Category navigation" Class="category-grid">
-    @foreach (var category in categories)
-    {
-      <MudItem Class="pa-2 pa-md-6" xs="6" md="2">
-        <MudButton Href="@($"/category/{category.Category}")" Size="Size.Large" Class="pa-md-6 category-button"
-          Variant="Variant.Filled"
-          Color="Color.Surface" aria-label="@($"Browse {category.Name} category")">
-          <MudText Style="white-space: nowrap;" Typo="Typo.h6">@category.Name</MudText>
-        </MudButton>
-
-      </MudItem>
-
-    }
-
-  </MudGrid>
+  <section aria-labelledby="category-heading">
+    <MudText id="category-heading" Typo="Typo.h2" Class="mb-8 home-heading" role="heading" aria-level="2">Browse by
+      Category</MudText>
+    <MudGrid role="navigation" aria-label="Category navigation" Class="category-grid">
+      @foreach (var category in categories)
+      {
+        <MudItem Class="pa-2 pa-md-6" xs="6" md="2">
+          <MudButton Href="@($"/category/{category.Category}")" Size="Size.Large" Class="pa-md-6 category-button"
+            Variant="Variant.Filled" Color="Color.Surface" aria-label="@($"Browse all {category.Name} gaming articles")"
+            title="@($"View {category.Name} category")">
+            <MudText Style="white-space: nowrap;" Typo="Typo.h6">@category.Name</MudText>
+          </MudButton>
+        </MudItem>
+      }
+    </MudGrid>
+  </section>
   <MudDivider Class="my-6" role="separator" aria-hidden="true" />
 </MudContainer>
 
@@ -127,6 +154,7 @@
 
   .hero-title {
     letter-spacing: -0.5px;
+    font-size: 2.5rem;
   }
 
   .hero-subtitle {
@@ -135,6 +163,11 @@
 
   .hero-icon {
     transition: transform 0.2s ease;
+  }
+
+  .section-description {
+    color: #666;
+    margin-bottom: 2rem;
   }
 
   .category-grid .mud-grid-item {
@@ -148,6 +181,8 @@
 
   .home-heading {
     letter-spacing: -0.25px;
+    font-size: 2rem;
+    margin-top: 2rem;
   }
 
   @@media (max-width: 960px) {
@@ -157,6 +192,10 @@
 
     .hero-icon {
       font-size: 5.5rem !important;
+    }
+
+    .home-heading {
+      font-size: 1.75rem;
     }
   }
 
@@ -187,7 +226,11 @@
     }
 
     .home-heading {
-      font-size: 1.75rem;
+      font-size: 1.5rem;
+    }
+
+    .section-description {
+      font-size: 0.95rem;
     }
 
     .category-button {
