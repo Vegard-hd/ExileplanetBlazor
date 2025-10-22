@@ -22,7 +22,6 @@
   <link rel="canonical" href="@GetCanonicalUrl()" />
   <link rel="next" href="@GetNextPageUrl()" />
   <link rel="prev" href="@GetPrevPageUrl()" />
-  <meta name="robots" content="@GetRobotsContent()" />
   <meta name="description"
     content="Browse all ExilePlanet articles, guides, and news by tag. Filter and discover content tailored to your interests." />
   <meta property="og:title" content="ExilePlanet - Browse Articles by Tag" />
@@ -254,7 +253,7 @@ Color.Dark
   }
   protected override async Task OnParametersSetAsync()
   {
-    var previousPage = currentPage;
+    var previousPage = currentPage - 1;
 
     selectedTags.Clear();
 
@@ -272,7 +271,15 @@ Color.Dark
 
     bool tagsChanged = !selectedTags.SetEquals(appliedTags);
     bool pageChanged = currentPage != previousPage;
-    bool shouldRefreshTotal = tagsChanged || posts is null;
+    bool shouldRefreshTotal = false;
+    if (tagsChanged || posts is not null || pageChanged)
+    {
+      shouldRefreshTotal = true;
+    }
+    @* bool shouldRefreshTotal = tagsChanged || posts is null || pageChanged; *@
+
+    Console.Write("should refresh total is");
+    Console.WriteLine(shouldRefreshTotal.ToString());
 
     if (tagsChanged || pageChanged || posts is null)
     {
@@ -328,29 +335,19 @@ Color.Dark
       ? string.Join(",", selectedTags.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))
       : null;
 
-      var shouldUpdateUrl = false;
-
+      // Refresh total posts count and pages when tags change
       if (refreshTotal)
       {
         totalPosts = await DirectusClient.GetPostsCountAsync(tagsString, default);
         totalPages = Math.Max(1, (int)Math.Ceiling(totalPosts / (double)PageSize));
 
-        if (currentPage > totalPages)
-        {
-          currentPage = totalPages;
-          shouldUpdateUrl = true;
-        }
+        // Clamp current page to valid range
+        currentPage = Math.Min(currentPage, totalPages);
       }
 
+      // Fetch posts for current page and filters
       posts = await DirectusClient.GetLatestPostsAsync(PageSize, false, default, currentPage, tagsString);
-
       appliedTags = new HashSet<string>(selectedTags, StringComparer.OrdinalIgnoreCase);
-
-      if (shouldUpdateUrl)
-      {
-        UpdateUrlWithFilters();
-      }
-
     }
     catch (Exception ex)
     {
@@ -440,15 +437,5 @@ Color.Dark
     return Navigation.GetUriWithQueryParameters("https://exileplanet.com/articles", queryParams);
   }
 
-  private string GetRobotsContent()
-  {
-    // Allow indexing of main articles page and tag filters
-    // Only noindex heavy filter combinations or very deep pagination
-    if (currentPage > 5)
-    {
-      return "noindex, follow"; // Don't index pages beyond page 5
-    }
 
-    return "index, follow";
-  }
 }

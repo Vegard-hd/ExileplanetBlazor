@@ -240,10 +240,11 @@ public sealed class DirectusClient : IDirectusClient
         }
 
         var querySegments = new List<string>
-    {
-      "limit=0",
-      "meta=total_count"
-    };
+        {
+          "limit=10",
+          "filter[status][_eq]=published",
+          "aggregate[count]=*"
+        };
 
         if (tagsProvided)
         {
@@ -256,11 +257,29 @@ public sealed class DirectusClient : IDirectusClient
         resp.EnsureSuccessStatusCode();
 
         using var stream = await resp.Content.ReadAsStreamAsync(ct);
-        var root = await JsonSerializer.DeserializeAsync<DirectusListResponse<JsonElement>>(stream, JsonOpts, ct);
+        using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
 
-        var total = root?.Meta?.TotalCount ?? 0;
+        int total = 0;
+
+        if (doc.RootElement.TryGetProperty("data", out var dataElement) &&
+            dataElement.ValueKind == JsonValueKind.Array &&
+            dataElement.GetArrayLength() > 0)
+        {
+            var first = dataElement[0];
+            if (first.TryGetProperty("count", out var countElem))
+            {
+                if (countElem.ValueKind == JsonValueKind.Number)
+                {
+                    total = countElem.GetInt32();
+                }
+                else if (countElem.ValueKind == JsonValueKind.String && int.TryParse(countElem.GetString(), out var parsed))
+                {
+                    total = parsed;
+                }
+            }
+        }
+
         _cache.Set(cacheKey, total, TimeSpan.FromMinutes(2));
-
         return total;
     }
 
