@@ -17,10 +17,8 @@
             Alt="@($"{post.Title} article image")" Class="rounded-t" />
 
           <MudCardContent>
-            <MudText Typo="Typo.h6">@post.Title</MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">
-              @post.Category
-            </MudText>
+            <MudText HtmlTag="p" Typo="Typo.h6" Class="mb-3">@post.Title</MudText>
+            <MudDivider Class="mb-3" />
             <MudText Typo="Typo.body2"
               Style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
               @post.Description

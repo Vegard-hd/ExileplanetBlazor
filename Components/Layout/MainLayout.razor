@@ -1,5 +1,31 @@
 ﻿@inherits LayoutComponentBase
 
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .sr-only-focusable:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+</style>
+
+<a class="sr-only sr-only-focusable" href="#main-content">Skip to main content</a>
+
 <MudThemeProvider />
 <MudPopoverProvider />
 <MudDialogProvider />
@@ -8,30 +34,34 @@
 <MudLayout>
   <MudAppBar Elevation="1" Color="Color.Primary" Fixed="true">
     <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
-      OnClick="@((e) => DrawerToggle())" />
-    <MudText Typo="Typo.h4" Class="ml-3">ExilePlanet</MudText>
+      AriaLabel="Toggle navigation menu" Title="Toggle navigation menu" OnClick="@((e) => DrawerToggle())" />
+    <MudText Typo="Typo.h3" Class="ml-3">ExilePlanet</MudText>
     <MudAvatar Size="Size.Large" Class="ms-5" Style="background-color: transparent; box-shadow: none;">
       <MudImage loading="lazy" Elevation="0" ObjectFit="ObjectFit.Fill" Alt="Favicon for exileplanet.com"
         Src="/android-chrome-192x192.avif">
       </MudImage>
     </MudAvatar>
     <MudSpacer />
-    <MudIconButton Icon="Icons.Material.Filled.Search" Color="Color.Inherit" />
-    <MudIconButton Icon="Icons.Material.Filled.AccountCircle" Color="Color.Inherit" />
+    <MudIconButton Icon="Icons.Material.Filled.Search" Color="Color.Inherit" AriaLabel="Search site"
+      Title="Search site" />
+    <MudIconButton Icon="Icons.Material.Filled.AccountCircle" Color="Color.Inherit" AriaLabel="Account menu"
+      Title="Account menu" />
   </MudAppBar>
 
   <MudDrawer @bind-Open="_drawerOpen" Elevation="1" Variant="@DrawerVariant.Responsive"
     ClipMode="DrawerClipMode.Always">
     <MudDrawerHeader>
-      <MudText Typo="Typo.h6">Navigation</MudText>
+      <MudText Typo="Typo.h4">Navigation</MudText>
     </MudDrawerHeader>
     <NavMenu />
   </MudDrawer>
 
   <MudMainContent Class="pt-16 px-4">
-    <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="my-4">
-      @Body
-    </MudContainer>
+    <main id="main-content" tabindex="-1">
+      <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="my-4">
+        @Body
+      </MudContainer>
+    </main>
   </MudMainContent>
 </MudLayout>
 
