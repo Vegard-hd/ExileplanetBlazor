@@ -80,14 +80,14 @@ if (builder.Environment.IsProduction())
         options.IncludeSubDomains = true;
         options.MaxAge = TimeSpan.FromDays(365);
     });
-// Configure forwarded headers for reverse proxy
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownNetworks.Clear();
-    options.KnownProxies.Clear();
+    // Configure forwarded headers for reverse proxy
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
 
-});
+    });
 }
 
 
@@ -146,19 +146,18 @@ app.Use(async (context, next) =>
 });
 
 // Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+if (app.Environment.IsProduction())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
-    // Don't use HTTPS redirect in production - reverse proxy handles TLS
+    app.UseResponseCompression();
 }
 else
 {
     // Development-only: More verbose error pages
     app.UseDeveloperExceptionPage();
     app.UseHttpsRedirection(); // Only redirect in development
-    app.UseResponseCompression();
 }
 
 
@@ -167,6 +166,34 @@ app.UseAntiforgery();
 app.MapGet("/sitemap.xml", async context =>
 {
     var file = Path.Combine(app.Environment.WebRootPath, "sitemap.xml");
+    if (!File.Exists(file))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+    context.Response.Headers.Expires = "0";
+    context.Response.Headers["Last-Modified"] = File.GetLastWriteTimeUtc(file).ToString("R");
+
+    await context.Response.SendFileAsync(file);
+});
+
+app.MapGet("/sitemap.xml.gz", async context =>
+{
+    var file = Path.Combine(app.Environment.WebRootPath, "sitemap.xml.gz");
+    if (!File.Exists(file))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+    context.Response.Headers.Expires = "0";
+    context.Response.Headers["Last-Modified"] = File.GetLastWriteTimeUtc(file).ToString("R");
+    context.Response.Headers.ContentEncoding = "gzip";
+    context.Response.ContentType = "application/xml";
+
     await context.Response.SendFileAsync(file);
 });
 
