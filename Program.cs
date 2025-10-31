@@ -153,7 +153,6 @@ app.Use(async (context, next) =>
         "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io wss: ws:;",
         "frame-ancestors 'self';",
         "object-src 'none';",  // Block plugins/embeds
-        "base-uri 'self';",
         "form-action 'self';",  // Restrict form submissions
         "upgrade-insecure-requests;",
         "trusted-types default;",
