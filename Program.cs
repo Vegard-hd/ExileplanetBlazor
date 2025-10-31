@@ -142,12 +142,13 @@ app.Use(async (context, next) =>
     context.Response.Headers["Content-Security-Policy"] = string.Join(" ",
         "default-src 'self';",
         "base-uri 'self';",
-        $"script-src 'nonce-{cspNonce}' 'strict-dynamic' 'self' 'unsafe-inline' https://app.rybbit.io;",
+        $"script-src 'nonce-{cspNonce}' 'strict-dynamic' https://app.rybbit.io;",  // Remove 'self' and 'unsafe-inline'
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
         "img-src 'self' data: https://cms.exileplanet.com;",
         "font-src 'self' data: https://fonts.gstatic.com;",
-        "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io;",
+        "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io wss: ws:;",  // Add WebSocket support for Blazor
         "frame-ancestors 'self';",
+        "upgrade-insecure-requests;",  // Force HTTPS for resources
         "trusted-types default;",
         "require-trusted-types-for 'script';");
 
