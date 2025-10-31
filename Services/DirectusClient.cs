@@ -290,7 +290,7 @@ public sealed class DirectusClient : IDirectusClient
         if (!forceRefresh && _cache.TryGetValue(cacheKey, out IReadOnlyList<DirectusPost>? cached) && cached is not null)
             return cached;
 
-        string url = $"{_opt.BaseUrl}/items/{_opt.PostsCollection}?filter[Slug][_eq]={slug}&fields=id,Tags,Title,Article,Image,Category.Category,SEO,Description,Slug,date_created,user_created.first_name, user_created.avatar&limit=1";
+        string url = $"{_opt.BaseUrl}/items/{_opt.PostsCollection}?filter[Slug][_eq]={slug}&filter[status][_eq]=published&fields=id,Tags,Title,Article,Image,Category.Category,SEO,Description,Slug,date_created,user_created.first_name, user_created.avatar&limit=1";
 
         using var resp = await _http.GetAsync(url, ct);
 
