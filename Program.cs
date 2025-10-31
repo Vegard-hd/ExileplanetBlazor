@@ -147,7 +147,9 @@ app.Use(async (context, next) =>
         "img-src 'self' data: https://cms.exileplanet.com;",
         "font-src 'self' data: https://fonts.gstatic.com;",
         "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io;",
-        "frame-ancestors 'self';");
+        "frame-ancestors 'self';",
+        "trusted-types default;",
+        "require-trusted-types-for 'script';");
 
     await next();
 });
