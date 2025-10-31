@@ -9,6 +9,7 @@
 @inject IDirectusClient DirectusClient
 @inject MarkdownService MarkdownService
 @inject NavigationManager Navigation
+@inject IHttpContextAccessor HttpContextAccessor
 
 @if (isNotFound)
 {
@@ -55,7 +56,7 @@ else if (posts != null)
       <meta name="robots" content="index, follow" />
 
       <!-- Schema.org JSON-LD Article Schema -->
-      <script type="application/ld+json">
+  <script type="application/ld+json" nonce="@CspNonce">
                                                                                                                                                                                                                                                                                           {
                                                                                                                                                                                                                                                                                             "@@context": "https://schema.org",
                                                                                                                                                                                                                                                                                             "@@type": "Article",
@@ -79,7 +80,7 @@ else if (posts != null)
                                                                                                                                                                                                                                                                                           </script>
 
       <!-- Breadcrumb Schema -->
-      <script type="application/ld+json">
+  <script type="application/ld+json" nonce="@CspNonce">
                                                                                                                                                                                                                                                                                           {
                                                                                                                                                                                                                                                                                             "@@context": "https://schema.org",
                                                                                                                                                                                                                                                                                             "@@type": "BreadcrumbList",
@@ -272,6 +273,7 @@ else
   public string ArticleSlug { get; set; } = "";
   private IReadOnlyList<DirectusPost>? posts;
   private bool isNotFound = false;
+  private string CspNonce => HttpContextAccessor.HttpContext?.Items["CspNonce"] as string ?? string.Empty;
 
   Dictionary<int, string> ChipColors = new Dictionary<int, string>()
 {

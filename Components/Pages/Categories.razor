@@ -9,6 +9,7 @@
 
 @inject NavigationManager Navigation
 @inject IDirectusClient DirectusClient
+@inject IHttpContextAccessor HttpContextAccessor
 
 
 <PageTitle>ExilePlanet - @(Category ?? "All") Gaming Category</PageTitle>
@@ -29,7 +30,7 @@
   <meta name="robots" content="index, follow" />
 
   <!-- Breadcrumb Schema -->
-  <script type="application/ld+json">
+  <script type="application/ld+json" nonce="@CspNonce">
   {
     "@@context": "https://schema.org",
     "@@type": "BreadcrumbList",
@@ -60,6 +61,7 @@
   public string? Category { get; set; }
 
   public IReadOnlyList<DirectusCardPost> posts = [];
+  private string CspNonce => HttpContextAccessor.HttpContext?.Items["CspNonce"] as string ?? string.Empty;
 
   protected override async Task OnInitializedAsync()
   {

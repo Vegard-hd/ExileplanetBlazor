@@ -14,6 +14,7 @@
 
 @inject NavigationManager Navigation
 @inject IDirectusClient DirectusClient
+@inject IHttpContextAccessor HttpContextAccessor
 
 
 <PageTitle>ExilePlanet - Browse by Tag</PageTitle>
@@ -35,7 +36,7 @@
     content="Discover gaming articles, reviews, and guides filtered by your interests." />
 
   <!-- Schema.org JSON-LD for CollectionPage -->
-  <script type="application/ld+json">
+  <script type="application/ld+json" nonce="@CspNonce">
   {
     "@@context": "https://schema.org",
     "@@type": "CollectionPage",
@@ -51,7 +52,7 @@
   </script>
 
   <!-- Breadcrumb Schema -->
-  <script type="application/ld+json">
+  <script type="application/ld+json" nonce="@CspNonce">
   {
     "@@context": "https://schema.org",
     "@@type": "BreadcrumbList",
@@ -201,6 +202,7 @@ Color.Dark
 
   private List<string> uniqueTags = new List<string>();
   private string? errorMessage = null;
+  private string CspNonce => HttpContextAccessor.HttpContext?.Items["CspNonce"] as string ?? string.Empty;
 
   private const int PageSize = 10;
   private int currentPage = 1;

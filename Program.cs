@@ -6,6 +6,7 @@ using ExileplanetBlazor;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.ResponseCompression;
+using System.Security.Cryptography;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -95,6 +96,7 @@ builder.Services.AddMudServices();
 
 builder.Services.Configure<DirectusOptions>(builder.Configuration.GetSection("Directus"));
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpContextAccessor();
 
 
 // Register the REST DirectusClient (uncommented)
@@ -125,22 +127,26 @@ app.UseForwardedHeaders();
 // Add security headers middleware
 app.Use(async (context, next) =>
 {
+    var cspNonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    context.Items["CspNonce"] = cspNonce;
+
     // Security headers
     context.Response.Headers["X-Content-Type-Options"] = "nosniff";
     context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
     context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
     context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
     context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
 
     // Content Security Policy (adjust as needed for your external resources)
-    context.Response.Headers["Content-Security-Policy"] =
-        "default-src 'self'; " +
-        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://app.rybbit.io; " +
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-        "img-src 'self' data: https://cms.exileplanet.com; " +
-        "font-src 'self' data: https://fonts.gstatic.com; " +
-        "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io; " +
-        "frame-ancestors 'self';";
+    context.Response.Headers["Content-Security-Policy"] = string.Join(" ",
+        "default-src 'self';",
+        $"script-src 'nonce-{cspNonce}' 'strict-dynamic' 'self' https://app.rybbit.io;",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
+        "img-src 'self' data: https://cms.exileplanet.com;",
+        "font-src 'self' data: https://fonts.gstatic.com;",
+        "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io;",
+        "frame-ancestors 'self';");
 
     await next();
 });
