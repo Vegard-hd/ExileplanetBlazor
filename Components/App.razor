@@ -24,6 +24,15 @@
     <script async src="https://app.rybbit.io/api/script.js" data-site-id="4039484feba6" defer
         nonce="@CspNonce"></script>
     <ImportMap Nonce="@CspNonce" />
+    <script nonce="@CspNonce">
+        if (window.trustedTypes && !window.trustedTypes.defaultPolicy) {
+            window.trustedTypes.createPolicy('default', {
+                createHTML: (input) => input,
+                createScript: (input) => input,
+                createScriptURL: (input) => input
+            });
+        }
+    </script>
     <link rel="icon" type="image/png" href="favicon.ico" />
     <HeadOutlet />
 </head>
