@@ -69,7 +69,6 @@ if (builder.Environment.IsProduction())
     catch (Exception ex)
     {
         Console.WriteLine($"WARNING: Could not configure Data Protection keys at {keysPath}: {ex.Message}");
-        // Fallback to ephemeral keys (will cause token issues on restart)
         builder.Services.AddDataProtection()
             .SetApplicationName("ExilePlanet");
     }
@@ -81,16 +80,21 @@ if (builder.Environment.IsProduction())
         options.IncludeSubDomains = true;
         options.MaxAge = TimeSpan.FromDays(365);
     });
+
     // Configure forwarded headers for reverse proxy
     builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
         options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
         options.KnownNetworks.Clear();
         options.KnownProxies.Clear();
+    });
 
+    // Disable HTTPS redirect - your reverse proxy handles it
+    builder.Services.AddHttpsRedirection(options =>
+    {
+        options.HttpsPort = null; // Disable automatic HTTPS redirect
     });
 }
-
 
 builder.Services.AddMudServices();
 
@@ -159,16 +163,14 @@ app.Use(async (context, next) =>
 if (app.Environment.IsProduction())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
-    app.UseHttpsRedirection(); // Add this - move it here from the else block
+    // Remove app.UseHttpsRedirection() - let reverse proxy handle it
     app.UseResponseCompression();
 }
 else
 {
-    // Development-only: More verbose error pages
     app.UseDeveloperExceptionPage();
-    app.UseHttpsRedirection(); // Only redirect in development
+    app.UseHttpsRedirection();
 }
 
 
