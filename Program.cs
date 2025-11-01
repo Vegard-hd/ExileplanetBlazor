@@ -128,6 +128,24 @@ var app = builder.Build();
 // Configure forwarded headers FIRST (before other middleware)
 app.UseForwardedHeaders();
 
+// Normalize URL paths to lowercase to avoid duplicate URLs like /Articles vs /articles
+// This issues a 301 redirect to the lowercase path, preserving the query string
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value;
+    if (!string.IsNullOrEmpty(path) && path.Any(char.IsUpper))
+    {
+        var lowerPath = path.ToLowerInvariant();
+        var qs = context.Request.QueryString.HasValue ? context.Request.QueryString.Value : string.Empty;
+
+        // Use a relative redirect to avoid interfering with reverse proxy HTTPS handling
+        context.Response.Redirect(lowerPath + qs, permanent: true);
+        return;
+    }
+
+    await next();
+});
+
 // Add security headers middleware
 app.Use(async (context, next) =>
 {
