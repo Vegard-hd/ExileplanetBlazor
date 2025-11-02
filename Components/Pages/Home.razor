@@ -118,7 +118,7 @@
     <MudText Typo="Typo.body2" Class="mb-6 section-description">Discover our latest gaming content, reviews and insights
     </MudText>
 
-    <PostGrid Posts="posts" LoadingCardCount="6" />
+    <PostGrid Posts="Posts" LoadingCardCount="6" />
   </section>
 
   @* Categories Section *@
@@ -127,7 +127,7 @@
     <MudText id="category-heading" Typo="Typo.h5" Class="mb-8 home-heading" role="heading" aria-level="2">Browse by
       Category</MudText>
     <MudGrid role="navigation" aria-label="Category navigation" Class="category-grid">
-      @foreach (var category in categories)
+      @foreach (var category in Categories)
       {
         <MudItem Class="pa-2 pa-md-6" xs="6" md="2">
           <MudButton Href="@($"/category/{category.Category}")" Size="Size.Large" Class="pa-md-6 category-button"
@@ -245,7 +245,6 @@
 @code {
 
   ObjectFit ImageFit = ObjectFit.Cover;
-  private IReadOnlyList<DirectusCategory> categories = Array.Empty<DirectusCategory>();
   private string CspNonce => HttpContextAccessor.HttpContext?.Items["CspNonce"] as string ?? string.Empty;
 
   private bool isLoading { get; set; } = true;
@@ -254,21 +253,30 @@
   {
     ImageFit = value;
   }
-  private IReadOnlyList<DirectusCardPost>? posts;
+
+
+  public IReadOnlyList<DirectusCategory> Categories = Array.Empty<DirectusCategory>();
+
+  [PersistentState(AllowUpdates = true)]
+  public IReadOnlyList<DirectusCardPost>? Posts { get; set; }
 
   protected override async Task OnInitializedAsync()
   {
     try
     {
-      posts = await DirectusClient.GetLatestPostsAsync(10, false, default);
+      if (Posts is null || Posts.Count == 0)
+      {
+        Posts = await DirectusClient.GetLatestPostsAsync(10, false, default);
 
-      categories = await DirectusClient.GetAllCategories();
+      }
+
+      Categories = await DirectusClient.GetAllCategories();
 
     }
     catch (Exception ex)
     {
       Console.Error.WriteLine($"Failed to load categories: {ex.Message}");
-      categories = Array.Empty<DirectusCategory>();
+      Categories = Array.Empty<DirectusCategory>();
     }
     finally
     {
