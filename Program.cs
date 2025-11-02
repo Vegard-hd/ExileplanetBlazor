@@ -164,17 +164,15 @@ app.Use(async (context, next) =>
     context.Response.Headers["Content-Security-Policy"] = string.Join(" ",
         "default-src 'self';",
         "base-uri 'self';",
-        $"script-src 'nonce-{cspNonce}' 'strict-dynamic' https://app.rybbit.io;",
+        "script-src 'nonce-" + cspNonce + "' 'strict-dynamic' https:;",  // Remove https://app.rybbit.io; 'strict-dynamic' allows nonce-based scripts
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
         "img-src 'self' data: https://cms.exileplanet.com;",
         "font-src 'self' data: https://fonts.gstatic.com;",
         "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io wss: ws:;",
         "frame-ancestors 'self';",
-        "object-src 'none';",  // Block plugins/embeds
-        "form-action 'self';",  // Restrict form submissions
-        "upgrade-insecure-requests;",
-        "trusted-types default;",
-        "require-trusted-types-for 'script';");
+        "object-src 'none';",
+        "form-action 'self';",
+        "upgrade-insecure-requests;");
 
     await next();
 });

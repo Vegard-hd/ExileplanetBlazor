@@ -34,7 +34,7 @@
 <MudLayout>
   <MudAppBar Elevation="1" Color="Color.Primary" Fixed="true">
     <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start"
-      AriaLabel="Toggle navigation menu" Title="Toggle navigation menu" OnClick="@((e) => DrawerToggle())" />
+      aria-label="Toggle navigation menu" title="Toggle navigation menu" OnClick="@((e) => DrawerToggle())" />
     <MudText Typo="Typo.h3" Class="ml-3">ExilePlanet</MudText>
     <MudAvatar Size="Size.Large" Class="ms-5" Style="background-color: transparent; box-shadow: none;">
       <MudImage loading="lazy" Elevation="0" ObjectFit="ObjectFit.Fill" Alt="Favicon for exileplanet.com"
@@ -42,10 +42,10 @@
       </MudImage>
     </MudAvatar>
     <MudSpacer />
-    <MudIconButton Icon="Icons.Material.Filled.Search" Color="Color.Inherit" AriaLabel="Search site"
-      Title="Search site" />
-    <MudIconButton Icon="Icons.Material.Filled.AccountCircle" Color="Color.Inherit" AriaLabel="Account menu"
-      Title="Account menu" />
+    <MudIconButton Icon="Icons.Material.Filled.Search" Color="Color.Inherit" aria-label="Search site"
+      title="Search site" />
+    <MudIconButton Icon="Icons.Material.Filled.AccountCircle" Color="Color.Inherit" aria-label="Account menu"
+      title="Account menu" />
   </MudAppBar>
 
   <MudDrawer @bind-Open="_drawerOpen" Elevation="1" Variant="@DrawerVariant.Responsive"
