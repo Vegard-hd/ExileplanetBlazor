@@ -123,6 +123,7 @@ builder.Services.AddSingleton<MarkdownService>();
 // Add services to the container.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
+
 var app = builder.Build();
 
 // Configure forwarded headers FIRST (before other middleware)
@@ -130,10 +131,20 @@ app.UseForwardedHeaders();
 
 // Normalize URL paths to lowercase to avoid duplicate URLs like /Articles vs /articles
 // This issues a 301 redirect to the lowercase path, preserving the query string
+// EXCLUDES static assets (_content, _framework, wwwroot files, etc.)
 app.Use(async (context, next) =>
 {
     var path = context.Request.Path.Value;
-    if (!string.IsNullOrEmpty(path) && path.Any(char.IsUpper))
+
+    // Skip redirect for static assets and Blazor framework files
+    bool isStaticAsset = !string.IsNullOrEmpty(path) && (
+        path.StartsWith("/_content/", StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith("/_framework/", StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith("/_blazor", StringComparison.OrdinalIgnoreCase) ||
+        path.Contains('.') // Files with extensions (css, js, images, etc.)
+    );
+
+    if (!isStaticAsset && !string.IsNullOrEmpty(path) && path.Any(char.IsUpper))
     {
         var lowerPath = path.ToLowerInvariant();
         var qs = context.Request.QueryString.HasValue ? context.Request.QueryString.Value : string.Empty;
@@ -146,40 +157,41 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Add security headers middleware
-app.Use(async (context, next) =>
-{
-    var cspNonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-    context.Items["CspNonce"] = cspNonce;
 
-    // Security headers
-    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-    context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
-    context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
-    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
-    context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
-
-    // Content Security Policy (adjust as needed for your external resources)
-    context.Response.Headers["Content-Security-Policy"] = string.Join(" ",
-       "default-src 'self';",
-        "base-uri 'self';",
-        "script-src 'nonce-" + cspNonce + "' 'strict-dynamic' https:;",  // Remove https://app.rybbit.io; 'strict-dynamic' allows nonce-based scripts
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
-        "img-src 'self' data: https://cms.exileplanet.com;",
-        "font-src 'self' data: https://fonts.gstatic.com;",
-        "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io wss: ws:;",
-        "frame-ancestors 'self';",
-        "object-src 'none';",
-        "form-action 'self';",
-        "upgrade-insecure-requests;");
-
-    await next();
-});
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsProduction())
 {
+    // Add security headers middleware
+    app.Use(async (context, next) =>
+    {
+        var cspNonce = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        context.Items["CspNonce"] = cspNonce;
+
+        // Security headers
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+        context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+        context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+        context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+
+        // Content Security Policy (adjust as needed for your external resources)
+        context.Response.Headers["Content-Security-Policy"] = string.Join(" ",
+           "default-src 'self';",
+            "base-uri 'self';",
+            "script-src 'nonce-" + cspNonce + "' 'strict-dynamic' https:;",  // Remove https://app.rybbit.io; 'strict-dynamic' allows nonce-based scripts
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
+            "img-src 'self' data: https://cms.exileplanet.com;",
+            "font-src 'self' data: https://fonts.gstatic.com;",
+            "connect-src 'self' https://cms.exileplanet.com https://app.rybbit.io wss: ws:;",
+            "frame-ancestors 'self';",
+            "object-src 'none';",
+            "form-action 'self';",
+            "upgrade-insecure-requests;");
+
+        await next();
+    });
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
     // Remove app.UseHttpsRedirection() - let reverse proxy handle it
