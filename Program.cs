@@ -163,8 +163,8 @@ app.Use(async (context, next) =>
     // Content Security Policy (adjust as needed for your external resources)
     context.Response.Headers["Content-Security-Policy"] = string.Join(" ",
         "default-src 'self';",
-        "base-uri 'self';",
-        "script-src 'nonce-" + cspNonce + "' 'strict-dynamic' https:;",  // Remove https://app.rybbit.io; 'strict-dynamic' allows nonce-based scripts
+        "base-uri 'self' https://exileplanet.com;",  // Allow canonical domain for <base> tag
+        "script-src 'nonce-" + cspNonce + "' 'strict-dynamic' https:;",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;",
         "img-src 'self' data: https://cms.exileplanet.com;",
         "font-src 'self' data: https://fonts.gstatic.com;",
