@@ -246,6 +246,8 @@ app.MapGet("/sentry-test", () =>
     throw new Exception("This is a test error for Sentry!");
 });
 
+app.MapGet("/health", () => "ok");
+
 
 app.MapStaticAssets();
 
