@@ -1,6 +1,5 @@
 @page "/details/{ArticleSlug}"
 @using AngleSharp.Common
-@using ExileplanetBlazor.Components.Shared
 @using Microsoft.AspNetCore.Authentication.Cookies
 @using MudBlazor.Extensions
 @using System.Security.Cryptography.X509Certificates
@@ -51,55 +50,55 @@ else if (onePost != null)
 
     <!-- Schema.org JSON-LD Article Schema -->
     <script type="application/ld+json" nonce="@CspNonce">
-                                                                        {
-                                                                          "@@context": "https://schema.org",
-                                                                          "@@type": "Article",
-                                                                          "headline": "@onePost.Title",
-                                                                          "description": "@(onePost.Meta_Description)",
-                                                                          "image": "@($"https://cms.exileplanet.com/assets/{onePost.Image}")",
-                                                                          "datePublished": "@onePost.PublishedAt?.ToString("yyyy-MM-ddTHH:mm:ssZ")",
-                                                                          "author": {
-                                                                            "@@type": "Person",
-                                                                            "name": "Vegard"
-                                                                          },
-                                                                          "publisher": {
-                                                                            "@@type": "Organization",
-                                                                            "name": "ExilePlanet",
-                                                                            "logo": {
-                                                                              "@@type": "ImageObject",
-                                                                              "url": "https://exileplanet.com/logo.png"
+                                                                            {
+                                                                              "@@context": "https://schema.org",
+                                                                              "@@type": "Article",
+                                                                              "headline": "@onePost.Title",
+                                                                              "description": "@(onePost.Meta_Description)",
+                                                                              "image": "@($"https://cms.exileplanet.com/assets/{onePost.Image}")",
+                                                                              "datePublished": "@onePost.PublishedAt?.ToString("yyyy-MM-ddTHH:mm:ssZ")",
+                                                                              "author": {
+                                                                                "@@type": "Person",
+                                                                                "name": "Vegard"
+                                                                              },
+                                                                              "publisher": {
+                                                                                "@@type": "Organization",
+                                                                                "name": "ExilePlanet",
+                                                                                "logo": {
+                                                                                  "@@type": "ImageObject",
+                                                                                  "url": "https://exileplanet.com/logo.png"
+                                                                                }
+                                                                              }
                                                                             }
-                                                                          }
-                                                                        }
-                                                                        </script>
+                                                                            </script>
 
     <!-- Breadcrumb Schema -->
     <script type="application/ld+json" nonce="@CspNonce">
-                                                                        {
-                                                                          "@@context": "https://schema.org",
-                                                                          "@@type": "BreadcrumbList",
-                                                                          "itemListElement": [
                                                                             {
-                                                                              "@@type": "ListItem",
-                                                                              "position": 1,
-                                                                              "name": "Home",
-                                                                              "item": "https://exileplanet.com/"
-                                                                            },
-                                                                            {
-                                                                              "@@type": "ListItem",
-                                                                              "position": 2,
-                                                                              "name": "Articles",
-                                                                              "item": "https://exileplanet.com/articles"
-                                                                            },
-                                                                            {
-                                                                              "@@type": "ListItem",
-                                                                              "position": 3,
-                                                                              "name": "@onePost.Title",
-                                                                              "item": "@($"https://exileplanet.com/details/{ArticleSlug}")"
+                                                                              "@@context": "https://schema.org",
+                                                                              "@@type": "BreadcrumbList",
+                                                                              "itemListElement": [
+                                                                                {
+                                                                                  "@@type": "ListItem",
+                                                                                  "position": 1,
+                                                                                  "name": "Home",
+                                                                                  "item": "https://exileplanet.com/"
+                                                                                },
+                                                                                {
+                                                                                  "@@type": "ListItem",
+                                                                                  "position": 2,
+                                                                                  "name": "Articles",
+                                                                                  "item": "https://exileplanet.com/articles"
+                                                                                },
+                                                                                {
+                                                                                  "@@type": "ListItem",
+                                                                                  "position": 3,
+                                                                                  "name": "@onePost.Title",
+                                                                                  "item": "@($"https://exileplanet.com/details/{ArticleSlug}")"
+                                                                                }
+                                                                              ]
                                                                             }
-                                                                          ]
-                                                                        }
-                                                                        </script>
+                                                                            </script>
   </HeadContent>
 
   <div class="d-flex justify-center rounded">
