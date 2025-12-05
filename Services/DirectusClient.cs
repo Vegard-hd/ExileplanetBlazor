@@ -107,6 +107,9 @@ public interface IDirectusClient
 {
     Task<IReadOnlyList<DirectusCardPost>> GetLatestPostsAsync(int limit = 10, bool forceRefresh = false, CancellationToken ct = default, int page = 1, string? tags = null);
 
+    Task<IReadOnlyList<DirectusCardPost>> GetRelatedPosts(int limit = 5, bool forceRefresh = false, CancellationToken ct = default, string? category = null);
+
+
     Task<int> GetPostsCountAsync(string? tags = null, CancellationToken ct = default);
 
     Task<IReadOnlyList<DirectusPost>> GetDetailsOneArticle(string slug = "", bool forceRefresh = false, CancellationToken ct = default);
@@ -135,6 +138,79 @@ public sealed class DirectusClient : IDirectusClient
         _cache = cache;
         if (!_http.DefaultRequestHeaders.Contains("Authorization"))
             _http.DefaultRequestHeaders.Add("Authorization", $"Bearer {_opt.StaticToken}");
+    }
+
+
+    public async Task<IReadOnlyList<DirectusCardPost>> GetRelatedPosts(int limit = 5, bool forceRefresh = false, CancellationToken ct = default, string? category = null)
+    {
+        var cacheKey = $"directus_posts_{1}_{limit}_{(string.IsNullOrWhiteSpace(category) ? "all" : category)}";
+
+        if (!forceRefresh && _cache.TryGetValue(cacheKey, out IReadOnlyList<DirectusCardPost>? cached) && cached is not null)
+            return cached;
+
+        var querySegments = new List<string>
+    {
+      $"limit={limit}",
+      "sort=-date_created",
+      "filter[status][_eq]=published",
+      "fields=id,Title,Slug,Description,Category.Category,Image,Tags,date_created"
+    };
+
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            querySegments.Add($"filter[Category][Category][_eq]={Uri.EscapeDataString(category)}");
+        }
+
+
+        var url = $"{_opt.BaseUrl}/items/{_opt.PostsCollection}?{string.Join('&', querySegments)}";
+
+        using var resp = await _http.GetAsync(url, ct);
+        resp.EnsureSuccessStatusCode();
+
+        using var stream = await resp.Content.ReadAsStreamAsync(ct);
+
+        var root = await JsonSerializer.DeserializeAsync<DirectusListResponse<JsonElement>>(stream, JsonOpts, ct);
+
+        var list = new List<DirectusCardPost>();
+
+        if (root?.Data != null)
+        {
+
+            var uniqueTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+
+            foreach (var el in root.Data)
+            {
+                string Id = el.GetProperty("id").ToString();
+
+                string Title = el.TryGetProperty("Title", out var t) ? t.GetString() ?? "" : "";
+
+                string Slug = el.TryGetProperty("Slug", out var s) ? s.GetString() ?? "" : "";
+
+                string Description = el.TryGetProperty("Description", out var su) ? su.GetString() ?? "" : "";
+
+                string Category = el.TryGetProperty("Category.Category", out var ca) ? ca.GetString() ?? "" : "";
+
+                string Image = el.TryGetProperty("Image", out var im) ? im.GetString() ?? "" : "";
+
+                var prop = el.GetProperty("Tags").EnumerateArray();
+
+                foreach (var tag in prop)
+                {
+                    uniqueTags.Add(tag.ToString());
+                }
+
+                DateTime? PublishedAt = el.TryGetProperty("date_created", out var p) && p.ValueKind == JsonValueKind.String
+                    && DateTime.TryParse(p.GetString(), out var dt) ? dt : null;
+
+
+                list.Add(new DirectusCardPost(Id, Title, Slug, Description, Category, Image, [.. uniqueTags], PublishedAt));
+            }
+        }
+
+        _cache.Set(cacheKey, list, TimeSpan.FromMinutes(2));
+
+        return list;
     }
 
     public async Task<IReadOnlyList<DirectusCardPost>> GetLatestPostsAsync(int limit = 10, bool forceRefresh = false, CancellationToken ct = default, int page = 1, string? tags = null)
@@ -171,6 +247,7 @@ public sealed class DirectusClient : IDirectusClient
         }
 
         var url = $"{_opt.BaseUrl}/items/{_opt.PostsCollection}?{string.Join('&', querySegments)}";
+
 
         using var resp = await _http.GetAsync(url, ct);
         resp.EnsureSuccessStatusCode();

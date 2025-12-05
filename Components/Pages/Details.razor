@@ -1,10 +1,11 @@
 @page "/details/{ArticleSlug}"
 @using AngleSharp.Common
+@using ExileplanetBlazor.Components.Shared
 @using Microsoft.AspNetCore.Authentication.Cookies
 @using MudBlazor.Extensions
 @using System.Security.Cryptography.X509Certificates
 @using System.Security.Cryptography
-
+@using shared
 
 @inject IDirectusClient DirectusClient
 @inject MarkdownService MarkdownService
@@ -29,198 +30,179 @@
     </MudButton>
   </MudContainer>
 }
-else if (posts != null)
+else if (onePost != null)
 {
+  <PageTitle>@onePost.Title - ExilePlanet</PageTitle>
+  <HeadContent>
+    <link rel="canonical" href="@($"https://exileplanet.com/details/{ArticleSlug}")" />
+    <meta name="description" content="@(onePost.Meta_Description)" />
+    <meta name="keywords" content="@(string.Join(",", onePost.Tags ?? Array.Empty<string>()))" />
+    <meta property="og:title" content="@onePost.Title" />
+    <meta property="og:description" content="@(onePost.Meta_Description)" />
+    <meta property="og:image" content="@($"https://cms.exileplanet.com/assets/{onePost.Image}?key=webpthumb")" />
+    <meta property="og:type" content="article" />
+    <meta property="article:published_time" content="@onePost.PublishedAt?.ToString("yyyy-MM-ddTHH:mm:ssZ")" />
+    <meta property="article:author" content="Vegard" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@onePost.Title" />
+    <meta name="twitter:description" content="@(onePost.Meta_Description)" />
+    <meta name="twitter:image" content="@($"https://cms.exileplanet.com/assets/{onePost.Image}?key=webpthumb")" />
+    <meta name="robots" content="index, follow" />
 
+    <!-- Schema.org JSON-LD Article Schema -->
+    <script type="application/ld+json" nonce="@CspNonce">
+                                                                        {
+                                                                          "@@context": "https://schema.org",
+                                                                          "@@type": "Article",
+                                                                          "headline": "@onePost.Title",
+                                                                          "description": "@(onePost.Meta_Description)",
+                                                                          "image": "@($"https://cms.exileplanet.com/assets/{onePost.Image}")",
+                                                                          "datePublished": "@onePost.PublishedAt?.ToString("yyyy-MM-ddTHH:mm:ssZ")",
+                                                                          "author": {
+                                                                            "@@type": "Person",
+                                                                            "name": "Vegard"
+                                                                          },
+                                                                          "publisher": {
+                                                                            "@@type": "Organization",
+                                                                            "name": "ExilePlanet",
+                                                                            "logo": {
+                                                                              "@@type": "ImageObject",
+                                                                              "url": "https://exileplanet.com/logo.png"
+                                                                            }
+                                                                          }
+                                                                        }
+                                                                        </script>
 
+    <!-- Breadcrumb Schema -->
+    <script type="application/ld+json" nonce="@CspNonce">
+                                                                        {
+                                                                          "@@context": "https://schema.org",
+                                                                          "@@type": "BreadcrumbList",
+                                                                          "itemListElement": [
+                                                                            {
+                                                                              "@@type": "ListItem",
+                                                                              "position": 1,
+                                                                              "name": "Home",
+                                                                              "item": "https://exileplanet.com/"
+                                                                            },
+                                                                            {
+                                                                              "@@type": "ListItem",
+                                                                              "position": 2,
+                                                                              "name": "Articles",
+                                                                              "item": "https://exileplanet.com/articles"
+                                                                            },
+                                                                            {
+                                                                              "@@type": "ListItem",
+                                                                              "position": 3,
+                                                                              "name": "@onePost.Title",
+                                                                              "item": "@($"https://exileplanet.com/details/{ArticleSlug}")"
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                        </script>
+  </HeadContent>
 
-  @if (Rendered?.Count > 0)
-  {
-    var item = Rendered[0];
+  <div class="d-flex justify-center rounded">
+    <MudImage loading="lazy" ObjectFit="ObjectFit.Cover"
+      Src="@($"https://cms.exileplanet.com/assets/{onePost.Image}?key=avifupscaler&t={DateTime.Now.Ticks}")"
+      FallbackSrc="@($"https://cms.exileplanet.com/assets/{onePost.Image}?key=upscaler&t={DateTime.Now.Ticks}")"
+      Alt="@($"{onePost.Image} article image")" Style="width: 100%; max-width: 100%; height: auto;"
+      Class="rounded-lg mb-10">
+    </MudImage>
+  </div>
 
-    <PageTitle>@item.Post.Title - ExilePlanet</PageTitle>
-    <HeadContent>
-      <link rel="canonical" href="@($"https://exileplanet.com/details/{ArticleSlug}")" />
-      <meta name="description" content="@(item.Post.Meta_Description)" />
-      <meta name="keywords" content="@(string.Join(",", item.Tags ?? Array.Empty<string>()))" />
-      <meta property="og:title" content="@item.Post.Title" />
-      <meta property="og:description" content="@(item.Post.Meta_Description)" />
-      <meta property="og:image" content="@($"https://cms.exileplanet.com/assets/{item.Image}?key=webpthumb")" />
-      <meta property="og:type" content="article" />
-      <meta property="article:published_time" content="@item.Published?.ToString("yyyy-MM-ddTHH:mm:ssZ")" />
-      <meta property="article:author" content="Vegard" />
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content="@item.Post.Title" />
-      <meta name="twitter:description" content="@(item.Post.Meta_Description)" />
-      <meta name="twitter:image" content="@($"https://cms.exileplanet.com/assets/{item.Image}?key=webpthumb")" />
-      <meta name="robots" content="index, follow" />
+  <MudContainer MaxWidth="MaxWidth.Large" Fixed="true">
 
-      <!-- Schema.org JSON-LD Article Schema -->
-      <script type="application/ld+json" nonce="@CspNonce">
-                                                                                                                                                                                                                                                                                                      {
-                                                                                                                                                                                                                                                                                                        "@@context": "https://schema.org",
-                                                                                                                                                                                                                                                                                                        "@@type": "Article",
-                                                                                                                                                                                                                                                                                                        "headline": "@item.Post.Title",
-                                                                                                                                                                                                                                                                                                        "description": "@(item.Post.Meta_Description)",
-                                                                                                                                                                                                                                                                                                        "image": "@($"https://cms.exileplanet.com/assets/{item.Image}")",
-                                                                                                                                                                                                                                                                                                        "datePublished": "@item.Published?.ToString("yyyy-MM-ddTHH:mm:ssZ")",
-                                                                                                                                                                                                                                                                                                        "author": {
-                                                                                                                                                                                                                                                                                                          "@@type": "Person",
-                                                                                                                                                                                                                                                                                                          "name": "Vegard"
-                                                                                                                                                                                                                                                                                                        },
-                                                                                                                                                                                                                                                                                                        "publisher": {
-                                                                                                                                                                                                                                                                                                          "@@type": "Organization",
-                                                                                                                                                                                                                                                                                                          "name": "ExilePlanet",
-                                                                                                                                                                                                                                                                                                          "logo": {
-                                                                                                                                                                                                                                                                                                            "@@type": "ImageObject",
-                                                                                                                                                                                                                                                                                                            "url": "https://exileplanet.com/logo.png"
-                                                                                                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                                                                                                      </script>
+    <MudText Typo="Typo.h2" GutterBottom="true" Class="article-title">@onePost.Title</MudText>
 
-      <!-- Breadcrumb Schema -->
-      <script type="application/ld+json" nonce="@CspNonce">
-                                                                                                                                                                                                                                                                                                      {
-                                                                                                                                                                                                                                                                                                        "@@context": "https://schema.org",
-                                                                                                                                                                                                                                                                                                        "@@type": "BreadcrumbList",
-                                                                                                                                                                                                                                                                                                        "itemListElement": [
-                                                                                                                                                                                                                                                                                                          {
-                                                                                                                                                                                                                                                                                                            "@@type": "ListItem",
-                                                                                                                                                                                                                                                                                                            "position": 1,
-                                                                                                                                                                                                                                                                                                            "name": "Home",
-                                                                                                                                                                                                                                                                                                            "item": "https://exileplanet.com/"
-                                                                                                                                                                                                                                                                                                          },
-                                                                                                                                                                                                                                                                                                          {
-                                                                                                                                                                                                                                                                                                            "@@type": "ListItem",
-                                                                                                                                                                                                                                                                                                            "position": 2,
-                                                                                                                                                                                                                                                                                                            "name": "Articles",
-                                                                                                                                                                                                                                                                                                            "item": "https://exileplanet.com/articles"
-                                                                                                                                                                                                                                                                                                          },
-                                                                                                                                                                                                                                                                                                          {
-                                                                                                                                                                                                                                                                                                            "@@type": "ListItem",
-                                                                                                                                                                                                                                                                                                            "position": 3,
-                                                                                                                                                                                                                                                                                                            "name": "@item.Post.Title",
-                                                                                                                                                                                                                                                                                                            "item": "@($"https://exileplanet.com/details/{ArticleSlug}")"
-                                                                                                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                                                                                                        ]
-                                                                                                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                                                                                                      </script>
-    </HeadContent>
+    <MudPaper Elevation="0" Outlined="true" Class="meta-panel">
+      <MudStack Spacing="3" Class="meta-container">
 
-    <div class="d-flex justify-center rounded">
-      <MudImage loading="lazy" ObjectFit="ObjectFit.Cover"
-        Src="@($"https://cms.exileplanet.com/assets/{item.Image}?key=avifupscaler&t={DateTime.Now.Ticks}")"
-        FallbackSrc="@($"https://cms.exileplanet.com/assets/{item.Image}?key=upscaler&t={DateTime.Now.Ticks}")"
-        Alt="@($"{item.Image} article image")" Style="width: 100%; max-width: 100%; height: auto;" Class="rounded-lg mb-10">
-      </MudImage>
-    </div>
+        @* Author & Metadata Section *@
+        <MudStack Row="true" Spacing="3" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="meta-primary">
 
-
-
-
-
-    <MudContainer MaxWidth="MaxWidth.Large" Fixed="true">
-
-      <MudText Typo="Typo.h2" GutterBottom="true" Class="article-title">@item.Post.Title</MudText>
-
-      <MudPaper Elevation="0" Outlined="true" Class="meta-panel">
-        <MudStack Spacing="3" Class="meta-container">
-
-          @* Author & Metadata Section *@
-          <MudStack Row="true" Spacing="3" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="meta-primary">
-
-            @* Author Info with Avatar *@
-            <div class="author-section">
-              <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
-                <MudAvatar Size="Size.Medium" Class="author-avatar">
-                  <MudImage Src="@($"https://cms.exileplanet.com/assets/{@item.Post.UserPicture}?key=avifthumb")"
-                    FallbackSrc="@($"https://cms.exileplanet.com/assets/{@item.Post.UserPicture}?key=webpthumb")"
-                    Alt="@($"{@item.Post.Username} avatar")" ObjectFit="ObjectFit.Cover" />
-                </MudAvatar>
-                <div class="author-details">
-                  <MudText Typo="Typo.caption" Class="author-label">Written by</MudText>
-                  <MudText Typo="Typo.body1" Class="author-name">@item.Post.Username</MudText>
-                </div>
-              </MudStack>
-            </div>
-
-            @* Date Info *@
-            <div class="meta-item">
-              <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-                <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Color="Color.Primary" Size="Size.Small" />
-                <div>
-                  <MudText Typo="Typo.caption" Class="meta-label">Published</MudText>
-                  <MudText Typo="Typo.body2" Class="meta-value">@item.Published?.ToString("MMM dd, yyyy")</MudText>
-                </div>
-              </MudStack>
-            </div>
-
-            @* Category Info *@
-            <div class="meta-item">
-              <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-                <MudIcon Icon="@Icons.Material.Filled.Category" Color="Color.Primary" Size="Size.Small" />
-                <div>
-                  <MudText Typo="Typo.caption" Class="meta-label">Category</MudText>
-                  <MudText Typo="Typo.body2" Class="meta-value">@item.Post.Category</MudText>
-                </div>
-              </MudStack>
-            </div>
-          </MudStack>
-
-          @* Tags Section *@
-          <MudDivider Class="meta-divider" />
-          <div class="tags-section">
-            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap">
-              <div class="tags-label-container">
-                <MudIcon Icon="@Icons.Material.Filled.Label" Color="Color.Primary" Size="Size.Small" Class="tags-icon" />
-                <MudText Typo="Typo.caption" Class="tags-label">Tags</MudText>
+          @* Author Info with Avatar *@
+          <div class="author-section">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+              <MudAvatar Size="Size.Medium" Class="author-avatar">
+                <MudImage Src="@($"https://cms.exileplanet.com/assets/{@onePost.UserPicture}?key=avifthumb")"
+                  FallbackSrc="@($"https://cms.exileplanet.com/assets/{@onePost.UserPicture}?key=webpthumb")"
+                  Alt="@($"{@onePost.Username} avatar")" ObjectFit="ObjectFit.Cover" />
+              </MudAvatar>
+              <div class="author-details">
+                <MudText Typo="Typo.caption" Class="author-label">Written by</MudText>
+                <MudText Typo="Typo.body1" Class="author-name">@onePost.Username</MudText>
               </div>
-              <MudChipSet T="string" ReadOnly="true" Class="meta-chipset">
-
-                @* Add more tags here if available *@
-                @foreach (var tag in @item.Tags)
-                {
-
-
-                  string[] arr = tag.Trim().Replace("\"", "").Replace("[", "").Replace("]", "").Split(",");
-                  @for (int i = 0; i < arr.Length; i++)
-                  {
-                    var thisTag = arr[i];
-                    var colors = new[] { Color.Primary, Color.Secondary, Color.Info, Color.Success, Color.Warning, Color.Error,
-                        Color.Dark };
-                    var color = colors[i];
-                    <MudChip T="string" aria-label="@($"tag-{thisTag}")" Href="@($"/articles?tags={thisTag}")" Color="@color"
-                      Target="_self" Variant="Variant.Outlined" Size="Size.Small">
-                      @thisTag
-                    </MudChip>
-                  }
-
-
-
-                }
-              </MudChipSet>
             </MudStack>
           </div>
 
+          @* Date Info *@
+          <div class="meta-item">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+              <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Color="Color.Primary" Size="Size.Small" />
+              <div>
+                <MudText Typo="Typo.caption" Class="meta-label">Published</MudText>
+                <MudText Typo="Typo.body2" Class="meta-value">@onePost.PublishedAt?.ToString("MMM dd, yyyy")</MudText>
+              </div>
+            </MudStack>
+          </div>
+
+          @* Category Info *@
+          <div class="meta-item">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+              <MudIcon Icon="@Icons.Material.Filled.Category" Color="Color.Primary" Size="Size.Small" />
+              <div>
+                <MudText Typo="Typo.caption" Class="meta-label">Category</MudText>
+                <MudText Typo="Typo.body2" Class="meta-value">@onePost.Category</MudText>
+              </div>
+            </MudStack>
+          </div>
         </MudStack>
-      </MudPaper>
 
-      <section class="article-content">
+        @* Tags Section *@
+        <MudDivider Class="meta-divider" />
+        <div class="tags-section">
+          <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Wrap="Wrap.Wrap">
+            <div class="tags-label-container">
+              <MudIcon Icon="@Icons.Material.Filled.Label" Color="Color.Primary" Size="Size.Small" Class="tags-icon" />
+              <MudText Typo="Typo.caption" Class="tags-label">Tags</MudText>
+            </div>
+            <MudChipSet T="string" ReadOnly="true" Class="meta-chipset">
 
+              @* Add more tags here if available *@
+              @foreach (var tag in @onePost.Tags)
+              {
+                string[] arr = tag.Trim().Replace("\"", "").Replace("[", "").Replace("]", "").Split(",");
+                @for (int i = 0; i < arr.Length; i++)
+                {
+                  var thisTag = arr[i];
+                  var colors = new[] { Color.Primary, Color.Secondary, Color.Info, Color.Success, Color.Warning, Color.Error,
+                        Color.Dark };
+                  var color = colors[i % colors.Length];
+                  <MudChip T="string" aria-label="@($"tag-{thisTag}")" Href="@($"/articles?tags={thisTag}")" Color="@color"
+                    Target="_self" Variant="Variant.Outlined" Size="Size.Small">
+                    @thisTag
+                  </MudChip>
+                }
+              }
+            </MudChipSet>
+          </MudStack>
+        </div>
 
-        @((MarkupString)item.HtmlArticle)
-      </section>
+      </MudStack>
+    </MudPaper>
 
+    <section class="article-content">
+      @((MarkupString)(htmlArticle ?? ""))
+    </section>
+    <MudDivider Class="mt-20 mb-20" />
+    <MudText HtmlTag="p" Class="mt-4 mb-4" Typo="Typo.h4">Related posts</MudText>
+    <PostGrid Posts="relatedPosts" />
 
-    </MudContainer>
-  }
+  </MudContainer>
 }
 else
 {
-
-
-
   @* Loading state *@
   <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="400px" Class="rounded-lg mb-10" />
 
@@ -271,48 +253,34 @@ else
 @code {
   [Parameter]
   public string ArticleSlug { get; set; } = "";
-  private IReadOnlyList<DirectusPost>? posts;
+
+  private DirectusPost? onePost;
+  private string? htmlArticle;
   private bool isNotFound = false;
   private string CspNonce => HttpContextAccessor.HttpContext?.Items["CspNonce"] as string ?? string.Empty;
 
-  Dictionary<int, string> ChipColors = new Dictionary<int, string>()
-{
-
-{1, "Primary"},
-{2, "Secondary"},
-{3, "Info"},
-{4, "Success"},
-{5, "Warning"},
-{6, "Error"},
-{7, "Dark"},
-};
-
-
-
-  public List<(DirectusPost Post, string HtmlArticle, string Image, DateTime? Published, string[] Tags)>
-  Rendered
-  {
-    get;
-    private set;
-  } =
-  new();
+  public IReadOnlyList<DirectusCardPost> relatedPosts = new List<DirectusCardPost>();
 
   protected override async Task OnInitializedAsync()
   {
     try
     {
-      posts = await DirectusClient.GetDetailsOneArticle(ArticleSlug, default);
-      Console.WriteLine(posts);
+      var posts = await DirectusClient.GetDetailsOneArticle(ArticleSlug, default);
+      onePost = posts.FirstOrDefault();
 
-      if (posts == null || posts.Count == 0)
+      if (onePost == null)
       {
         isNotFound = true;
         return;
       }
 
-      Rendered = posts
-      .Select(p => (p, HtmlArticle: MarkdownService.ToHtml(p.Article), p.Image, p.PublishedAt, p.Tags))
-      .ToList();
+      htmlArticle = MarkdownService.ToHtml(onePost.Article);
+
+      if (!string.IsNullOrWhiteSpace(onePost.Category))
+      {
+        var allRelated = await DirectusClient.GetRelatedPosts(5, false, default, onePost.Category);
+        relatedPosts = allRelated.Where(q => q.Title != onePost.Title).ToList();
+      }
     }
     catch (Exception ex)
     {
